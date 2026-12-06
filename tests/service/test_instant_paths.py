@@ -402,6 +402,72 @@ def test_an_encoder_that_refuses_stores_nothing(tmp_path,
     assert _send(client, trial).status_code == 200
 
 
+def test_a_send_during_an_encode_pays_for_no_encode(tmp_path,
+                                                   monkeypatch) -> None:
+    """Spec AB1 F1: a second send of one owner that comes while the
+    first one encodes is refused before its own encode. The second
+    POST goes out from the first encode, thus the two sends overlap
+    each time, and no timing enters the test."""
+    from service import settle
+
+    fixture, client, _, _ = _world(tmp_path, monkeypatch)
+    trial = _start(client)
+    real = settle.encode_submission
+    encodes: list[int] = []
+    overlapping: list = []
+
+    def counted(*arguments, **named):
+        encodes.append(1)
+        if len(encodes) == 1:
+            overlapping.append(_send(client, trial))
+        return real(*arguments, **named)
+
+    monkeypatch.setattr(settle, "encode_submission", counted)
+    first = _send(client, trial)
+    assert first.status_code == 200, first.text
+    assert overlapping[0].status_code == 409
+    assert overlapping[0].json() == {"cause": "instant-sent"}
+    assert len(encodes) == 1
+    assert instant_store.read_send_or_none(
+        fixture["store"], trial["date"], trial["trial_id"]) is not None
+
+
+def test_the_claim_of_a_send_is_free_after_a_refused_encode(
+        tmp_path, monkeypatch) -> None:
+    """A send that the encoder refuses frees the claim of its owner,
+    thus the owner can send again (spec AB1 F1)."""
+    from service import settle
+
+    _, client, _, _ = _world(tmp_path, monkeypatch)
+    trial = _start(client)
+    real = settle.encode_submission
+    calls: list[int] = []
+
+    def refuses_once(*arguments, **named):
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("the provider is down")
+        return real(*arguments, **named)
+
+    monkeypatch.setattr(settle, "encode_submission", refuses_once)
+    assert _send(client, trial).status_code == 503
+    assert _send(client, trial).status_code == 200
+
+
+def test_send_claims_hold_one_send_for_each_owner() -> None:
+    from service.settle import SendClaims
+
+    claims = SendClaims()
+    first = instant.Owner(instant.ACCOUNT, "ada")
+    second = instant.Owner(instant.GUEST, "guest-0123456789abcdef")
+    assert claims.claim(first)
+    assert not claims.claim(first)
+    assert claims.claim(second)
+    claims.release(first)
+    claims.release(first)
+    assert claims.claim(first)
+
+
 def test_a_send_that_does_not_score_stays_pending(tmp_path,
                                                   monkeypatch) -> None:
     from service import scoring

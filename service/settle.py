@@ -49,12 +49,16 @@ class InstantWorld:
     """The fixed facts of the instant trials of one server.
 
     day_cap_all is the cap on the sends of all owners on one UTC date
-    (decision D4). pool_root and pool_count are the committed pool
-    root of the pool that the server scores against.
+    (decision D4). guest_day_cap_all is the cap on the sends of the
+    trials with a guest start on one UTC date (spec AB1 D5). With None,
+    a guest trial gets no send: the server has no guest play. pool_root
+    and pool_count are the committed pool root of the pool that the
+    server scores against.
     """
 
     root: Path
     day_cap_all: int
+    guest_day_cap_all: int | None
     source: BeaconSource
     pool_key: bytes
     pool_root: str
@@ -64,7 +68,8 @@ class InstantWorld:
 
 
 def instant_world(*, root: Path, data_root: Path, roots_dir: Path,
-                  day_cap_all: int, source: BeaconSource,
+                  day_cap_all: int, guest_day_cap_all: int | None,
+                  source: BeaconSource,
                   wired: scoring.WiredScoring, scoring_config_path: str,
                   notice: int) -> InstantWorld:
     """Read the pool key and check the committed pool root.
@@ -77,9 +82,50 @@ def instant_world(*, root: Path, data_root: Path, roots_dir: Path,
     root_file = pool_keys.checked_root(
         wired.context.index.image_ids, key, roots_dir, version)
     return InstantWorld(
-        root=root, day_cap_all=day_cap_all, source=source, pool_key=key,
+        root=root, day_cap_all=day_cap_all,
+        guest_day_cap_all=guest_day_cap_all, source=source, pool_key=key,
         pool_root=root_file.pool_root, pool_count=root_file.pool_count,
         scoring_config_path=scoring_config_path, notice=notice)
+
+
+class SendClaims:
+    """The owners with a send that is not complete, one for each owner.
+
+    The send path encodes before it gets the write lock (spec IM1
+    section 5.4), and the encode costs money. Without a claim,
+    parallel POSTs for one trial each get through check_send. Each of
+    them pays for an encode, and the write lock then refuses all of
+    them but one. The cap of all owners counts stored sends, thus it
+    does not see these encodes. A claim before check_send, freed after
+    store_send, makes each encode the encode of one send, which the
+    cap counts (spec AB1 F1).
+
+    The claims are in the memory of the process: the server is one
+    process (spec S2 ruling 1).
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._held: set[Owner] = set()
+
+    def claim(self, owner: Owner) -> bool:
+        """Claim the send slot of the owner, and tell if it was free.
+
+        The slot stays claimed until release frees it.
+        """
+        with self._lock:
+            if owner in self._held:
+                return False
+            self._held.add(owner)
+            return True
+
+    def release(self, owner: Owner) -> None:
+        """Free the send slot of the owner.
+
+        A slot that is free stays free.
+        """
+        with self._lock:
+            self._held.discard(owner)
 
 
 def _utc_date(now: datetime.datetime) -> str:
@@ -87,11 +133,22 @@ def _utc_date(now: datetime.datetime) -> str:
 
 
 def _check_limits(world: InstantWorld, book: InstantBook,
-                  owners: Sequence[Owner], day_cap: int, today: str) -> None:
-    """The two caps of spec IM1 section 6, or Refused."""
+                  owners: Sequence[Owner], day_cap: int, today: str,
+                  kind: str) -> None:
+    """The caps of spec IM1 section 6 and the guest share, or Refused.
+
+    The last argument is the owner type of the start of the trial. The
+    guest share (spec AB1 D5) counts by that type, as the stored send
+    does.
+    """
     if instant.sends_left(book.sent_on(owners, today), day_cap) == 0:
         raise Refused(429, "instant-limit")
     if book.sent_total_on(today) >= world.day_cap_all:
+        raise Refused(503, "instant-full")
+    if kind == instant.GUEST and (
+            world.guest_day_cap_all is None
+            or book.sent_kind_on(instant.GUEST, today)
+            >= world.guest_day_cap_all):
         raise Refused(503, "instant-full")
 
 
@@ -109,7 +166,7 @@ def start_trial(world: InstantWorld, book: InstantBook, owner: Owner,
     held = book.open_start(owners)
     if held is not None and not instant.start_expired(held.date, today):
         return held
-    _check_limits(world, book, owners, day_cap, today)
+    _check_limits(world, book, owners, day_cap, today, owner.kind)
     record = instant_store.StartRecord(
         trial_id=secrets.token_hex(16), owner_kind=owner.kind,
         owner=owner.key, trial_code=make_code(),
@@ -139,7 +196,7 @@ def check_send(world: InstantWorld, book: InstantBook,
     today = _utc_date(now)
     if instant.start_expired(entry.date, today):
         raise Refused(409, "instant-expired")
-    _check_limits(world, book, owners, day_cap, today)
+    _check_limits(world, book, owners, day_cap, today, entry.owner.kind)
     if instant.clock_refuses(clock_offset, instant.CLOCK_BOUND_SECONDS):
         raise Refused(503, "clock")
     return entry
@@ -174,7 +231,8 @@ def store_send(world: InstantWorld, book: InstantBook,
     chain = world.source.chain
     with instant_store.instant_write_lock(world.root):
         now = clock()
-        _check_limits(world, book, owners, day_cap, _utc_date(now))
+        _check_limits(world, book, owners, day_cap, _utc_date(now),
+                      entry.owner.kind)
         if instant_store.read_send_or_none(
                 world.root, entry.date, entry.trial_id) is not None:
             raise Refused(409, "instant-sent")

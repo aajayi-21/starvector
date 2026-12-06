@@ -412,7 +412,6 @@ before the store is read.
 |---|---|---|
 | sign-in and recovery `POST`s that do not succeed | the client address | 10 in 10 minutes, the cap of spec BR1 |
 | the same | the username | 10 in 10 minutes (D10) |
-| the same | the process | 200 in 10 minutes, the cap of spec BR1 |
 | accounts made | the client address | 10 in 24 hours (D11) |
 | accounts made | the process | 1,000 in 24 hours (D11) |
 
@@ -424,6 +423,11 @@ accepted that cost (D10).
 The two sign-up caps have no measurement behind them (D11). Players
 behind one shared address share the first one. The counters are in
 memory, thus a start of the server sets them to zero.
+
+*Note, 2026-12-05 (spec AB1 D1 and D3):* the server has no cap of the
+process on the `POST`s that do not succeed. A script filled it with no
+proof of work, and then no player signed in. An IPv6 client address counts by
+its first 64 bits.
 
 ### 9.3 Equal answers and equal time
 

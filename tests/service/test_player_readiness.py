@@ -122,6 +122,39 @@ def test_a_slow_body_stops_at_the_deadline() -> None:
     assert sent[0]["status"] == 408
 
 
+def test_a_slow_avatar_body_stops_at_the_deadline(tmp_path,
+                                                  monkeypatch) -> None:
+    """Spec AB1 F3: the body cap does not read the avatar path, thus
+    the avatar read has its own deadline. The app gets one chunk and
+    then a body that does not end."""
+    fixture = build_service_fixture(tmp_path)
+    app = create_app(fixture["service_config"])
+    monkeypatch.setattr(limits, "BODY_READ_SECONDS", 0.05)
+    chunks = iter([{"type": "http.request", "body": b"\x89PNG",
+                    "more_body": True}])
+    sent = []
+
+    async def receive():
+        following = next(chunks, None)
+        if following is not None:
+            return following
+        await asyncio.sleep(10)
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {"type": "http", "asgi": {"version": "3.0"},
+             "http_version": "1.1", "method": "PUT", "scheme": "http",
+             "path": "/api/account/avatar", "raw_path": b"/api/account/avatar",
+             "query_string": b"", "root_path": "",
+             "headers": [(b"host", b"testserver")],
+             "client": ("127.0.0.1", 1), "server": ("testserver", 80)}
+    asyncio.run(asyncio.wait_for(app(scope, receive, send), timeout=5))
+    assert sent[0]["status"] == 408
+    assert sent[1]["body"] == limits.BODY_TOO_SLOW
+    assert store.read_avatar_or_none(fixture["store"], "ade") is None
+
+
 @pytest.mark.parametrize("record, refused", [
     ({"canvas_strokes": [{"points": [[0, 0]]}] * 3}, True),
     ({"canvas_strokes": [{"points": [[0, 0]] * 2}] * 2}, False),
