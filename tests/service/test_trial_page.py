@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from svc_fixture import (QUICK_PROOF, QUICK_PROOF_KEYS, QuickDigester,
-                         build_service_fixture, make_vp1)
+                         build_service_fixture, make_vp1, moved_send_digest)
 
 from service import instant_store, public
 from service.server import create_app
@@ -291,11 +291,23 @@ def test_the_check_of_a_reader_passes_on_the_page_answer(
     assert check_instant.main(["--trial", str(saved)]) == 0
 
 
+def _move_the_digest(value: dict) -> None:
+    """Plant a send digest that gives a different target position.
+
+    The digest comes from moved_send_digest, thus the position moves.
+    """
+    pick = value["pick"]
+    pick["send_digest"] = moved_send_digest(
+        pool_count=pick["pool_count"], trial_id=value["trial_id"],
+        nonce=pick["nonce"], randomness=pick["randomness"],
+        target_index=pick["target_index"])
+
+
 @pytest.mark.parametrize("change, words", [
     (lambda value: value.update(target_id="image-not-the-target"),
      "pool root"),
     (lambda value: value["pick"].update(nonce="ef" * 32), "commitment"),
-    (lambda value: value["pick"].update(send_digest="00" * 32), "position"),
+    (_move_the_digest, "position"),
     (lambda value: value["pick"].update(target_index=(
         value["pick"]["target_index"] + 1) % value["pick"]["pool_count"]),
      "position"),
