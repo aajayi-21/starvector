@@ -262,6 +262,29 @@ def mint_player(service_config, *, player: str, display_name: str,
     return record, f"{player}.{secret or 's' * 43}"
 
 
+def moved_send_digest(*, pool_count: int, trial_id: str, nonce: str,
+                      randomness: str, target_index: int) -> str:
+    """A send digest that gives the trial a different target position.
+
+    A test that plants a changed digest expects the position check to
+    find it. A fixed digest gives the same position one time in
+    pool_count, because the trial identifier is random. Thus this tries
+    digests in sequence until the position moves.
+    """
+    import itertools
+
+    from service.pick_rule import instant_index
+
+    if pool_count < 2:
+        raise ValueError("a pool of one image has one position alone")
+    for number in itertools.count():
+        digest = f"{number:064x}"
+        if instant_index(pool_count, trial_id, digest, nonce,
+                         randomness) != target_index:
+            return digest
+    raise AssertionError("not reached")
+
+
 def make_vp1(fixture: dict, root: Path, *, kind: str = "fake",
              closes_at_utc: str = "00:00") -> dict:
     """Turn a fixture world into a spec VP1 world: a pool key, a

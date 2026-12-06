@@ -18,7 +18,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from svc_fixture import (QUICK_PROOF, QUICK_PROOF_KEYS, QuickDigester,
-                         build_service_fixture, make_vp1, mixed_wire_record)
+                         build_service_fixture, make_vp1, mixed_wire_record,
+                         moved_send_digest)
 
 from service import instant_store, public
 from service.server import create_app
@@ -286,13 +287,22 @@ def test_the_checks_find_each_planted_fault(world, tmp_path) -> None:
 
     trial_id = world["trials"]["opal-1"]["trial_id"]
     withheld = world["trials"]["withheld"]["trial_id"]
+    with _open(_build(world, "pick")) as db:
+        nonce, randomness, index, count = db.execute(
+            "SELECT nonce, randomness, target_index, pool_image_count "
+            "FROM instant_trials WHERE trial_id = ?", (trial_id,)).fetchone()
+    # A digest that gives the trial a different position: a fixed one
+    # gives the same position one time in the pool count.
+    moved = moved_send_digest(pool_count=count, trial_id=trial_id,
+                              nonce=nonce, randomness=randomness,
+                              target_index=index)
     cases = [
         ("UPDATE instant_trials SET nonce = ? WHERE trial_id = ?",
          ("ef" * 32, trial_id), "commitment", 1),
         ("UPDATE instant_trials SET target_index = target_index + 1 "
          "WHERE trial_id = ?", (trial_id,), "position", 1),
         ("UPDATE instant_trials SET send_digest = ? WHERE trial_id = ?",
-         ("00" * 32, trial_id), "position", 1),
+         (moved, trial_id), "position", 1),
         ("DELETE FROM instant_chain WHERE chain_position = 2", (),
          "instant_chain", 1),
         ("UPDATE instant_chain SET received_at = '2026-01-01T00:00:00+00:00'"
