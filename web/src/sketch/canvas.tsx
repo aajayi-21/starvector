@@ -55,7 +55,7 @@ export interface SketchCanvasProps {
   eraserScale?: number;
 }
 
-interface CssSize {
+export interface CssSize {
   width: number;
   height: number;
 }
@@ -143,7 +143,12 @@ function drawDoc(
   }
 }
 
-function sizeBackingStore(
+/**
+ * Size the backing store of a canvas to the device pixels of its box,
+ * and set the transform so that drawing is in CSS pixels. The replay
+ * of a sketch sizes its canvas with this too (sketch/replay-canvas).
+ */
+export function sizeBackingStore(
   canvas: HTMLCanvasElement,
   entry: ResizeObserverEntry | null,
   cssSize: CssSize,
