@@ -7,6 +7,8 @@
 
 /** The line color of a stroke that has no palette color: the ink. */
 const INK = "#eceff4";
+/** The side of the box of the picture, in its own units. */
+export const THUMB_BOX = 100;
 /** The line width in the 100-unit box: a line that reads at 150 px. */
 const LINE_WIDTH = 1.2;
 
@@ -29,7 +31,14 @@ export function SketchThumb(props: {
   strokes: ReadonlyArray<ThumbStroke>;
   /** What the picture is, for a reader who cannot see it. */
   label: string;
+  /**
+   * The line width in the units of THUMB_BOX. A small picture in a row
+   * of many keeps the default, which reads at 150 px. A large picture
+   * of one sketch gives the width of the drawing (strokeWidthFor).
+   */
+  lineWidth?: number;
 }): React.JSX.Element {
+  const lineWidth = props.lineWidth ?? LINE_WIDTH;
   return (
     <svg
       className="sketch-thumb"
@@ -46,7 +55,7 @@ export function SketchThumb(props: {
           points={linePoints(stroke)}
           fill="none"
           stroke={stroke.color ?? INK}
-          strokeWidth={LINE_WIDTH}
+          strokeWidth={lineWidth}
           strokeLinecap="round"
           strokeLinejoin="round"
         />

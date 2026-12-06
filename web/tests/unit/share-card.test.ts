@@ -8,6 +8,11 @@ import {
 } from "../../src/share/card";
 import type { CardContext, CardStroke } from "../../src/share/draw";
 import { drawShareCard, drawSketchCard } from "../../src/share/draw";
+import {
+  REFERENCE_CANVAS_PX,
+  STROKE_WIDTH_PX,
+  strokeWidthFor,
+} from "../../src/sketch/core";
 
 const RESULT = {
   day: "2026-12-01",
@@ -79,10 +84,18 @@ interface Recorded {
   rects: Array<{ x: number; y: number; width: number; height: number }>;
   lineTos: number;
   strokeColors: string[];
+  /** The line width of each stroke call, by the color it drew with. */
+  strokeWidths: Array<{ color: string; width: number }>;
 }
 
 function recorder(): { context: CardContext; seen: Recorded } {
-  const seen: Recorded = { texts: [], rects: [], lineTos: 0, strokeColors: [] };
+  const seen: Recorded = {
+    texts: [],
+    rects: [],
+    lineTos: 0,
+    strokeColors: [],
+    strokeWidths: [],
+  };
   const state: Record<string, unknown> = { textAlign: "left" };
   const calls: Record<string, (...values: never[]) => unknown> = {
     fillText: (text: string, x: number) => {
@@ -96,6 +109,10 @@ function recorder(): { context: CardContext; seen: Recorded } {
     },
     stroke: () => {
       seen.strokeColors.push(String(state.strokeStyle));
+      seen.strokeWidths.push({
+        color: String(state.strokeStyle),
+        width: Number(state.lineWidth),
+      });
     },
     measureText: () => ({ width: 0 }),
   };
@@ -174,6 +191,25 @@ describe("the drawing of the share card", () => {
     drawShareCard(plain.context, shareCard(RESULT), []);
     // The sketch adds the line segments of its strokes.
     expect(seen.lineTos).toBeGreaterThan(plain.seen.lineTos);
+  });
+
+  it("draws the sketch with the line of the drawing, at its size", () => {
+    // The sketch panel of the result card is 420 px. A line of 3 on the
+    // 512 px of the scorer's render is 0.59% of the side: 2.46 px here.
+    // The card had a line of 5 before, and the sketch came out heavy.
+    const { context, seen } = recorder();
+    drawShareCard(context, shareCard(RESULT), strokes);
+    const ink = seen.strokeWidths.filter((entry) =>
+      ["#eceff4", "#bf616a"].includes(entry.color),
+    );
+    expect(ink).toHaveLength(2);
+    for (const entry of ink) {
+      expect(entry.width).toBeCloseTo(strokeWidthFor(420), 10);
+      expect(entry.width / 420).toBeCloseTo(
+        STROKE_WIDTH_PX / REFERENCE_CANVAS_PX,
+        10,
+      );
+    }
   });
 
   it("puts the place in the middle of a card with no sketch", () => {
@@ -279,6 +315,30 @@ describe("the card of a sketch, before the reveal (spec SS1 §6)", () => {
     const plain = recorder();
     drawSketchCard(plain.context, card, []);
     expect(seen.lineTos).toBeGreaterThan(plain.seen.lineTos);
+  });
+
+  it("draws the sketch with the line of the drawing, at the card's width", () => {
+    // The sketch fills the card inside its margins: 1080 - 2 * 72 px.
+    const side = CARD_WIDTH - 2 * 72;
+    const { context, seen } = recorder();
+    drawSketchCard(context, sketchCard(SHARE), strokes);
+    const ink = seen.strokeWidths.filter((entry) =>
+      ["#eceff4", "#bf616a"].includes(entry.color),
+    );
+    expect(ink).toHaveLength(2);
+    for (const entry of ink) {
+      expect(entry.width).toBeCloseTo(strokeWidthFor(side), 10);
+    }
+    // The two cards give a sketch one line weight against its side.
+    const result = recorder();
+    drawShareCard(result.context, shareCard(RESULT), strokes);
+    const resultInk = result.seen.strokeWidths.find(
+      (entry) => entry.color === "#eceff4",
+    );
+    expect((resultInk?.width ?? 0) / 420).toBeCloseTo(
+      (ink[0]?.width ?? 0) / side,
+      10,
+    );
   });
 
   it("leaves the result card as it was", () => {
