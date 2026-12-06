@@ -1005,6 +1005,13 @@ IM1.2.
 - **The row of days.** The owner ruled on 2026-11-24 that a step back
   from today opens the results of that day. The row stands on the view
   of the daily challenge alone.
+- **The view after a send.** The owner ruled on 2026-12-06 on the view
+  after a send of the daily challenge. It has no switch between the
+  two modes and no row of days. The view has two columns: the message
+  with its steps, and the sketch and the words of the send. The code
+  of the day is one small line below the heading, and the count of
+  sends is the last line. The control `Play an instant trial while
+  you wait` opens the instant screen.
 - **The listing of the revealed days stays,** with a new address:
   `GET /api/days`. The row of days and the leaderboard read it. The two
   practice paths give 404.

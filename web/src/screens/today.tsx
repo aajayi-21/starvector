@@ -229,39 +229,14 @@ function PlayDay(props: { view: DayView }): React.JSX.Element {
 }
 
 /**
- * The day after the send, in the first column: the days to step
- * through, the code, its close, and the count of sends. On a phone the
- * column gives way: the row of what was sent names the day.
- */
-function DayBrief(props: { view: DayView }): React.JSX.Element {
-  const { view } = props;
-  const remaining = useRemaining(view.closes_at);
-  const names = useDayNames();
-  const close = closeLine(view, remaining);
-  return (
-    <section className="play-brief" aria-label="Today">
-      <PlaySwitch view="today" />
-      <DayStepper />
-      <DayCode code={view.trial_code} />
-      {close === null ? (
-        <p className="play-brief-date">{names.long(view.day)}</p>
-      ) : (
-        <p className="muted play-brief-close">{close}</p>
-      )}
-      <hr className="divider play-brief-rule" />
-      <SendCount
-        day={view}
-        className="muted small play-brief-count"
-        testId="play-brief-count"
-      />
-    </section>
-  );
-}
-
-/**
  * After the send: what this device sent, when the photo is revealed,
  * and the steps between. The sketch and the words are the player's
  * own, read from this device, and no score is in them (I7).
+ *
+ * The view has no switch of modes and no row of days (owner ruling
+ * 2026-12-06): the send is done, and the ways on are the controls
+ * below the steps. The code is one small line below the heading, and
+ * the count of sends is the last line.
  */
 function SentView(props: { view: DayView }): React.JSX.Element {
   const { view } = props;
@@ -279,10 +254,15 @@ function SentView(props: { view: DayView }): React.JSX.Element {
     now === null ? null : formatCloseAt(view.closes_at as string, now);
   return (
     <div className="sent">
-      <DayBrief view={view} />
-
       <section className="sent-main" aria-labelledby="sent-heading">
         <h1 id="sent-heading">Sent. You're in for today</h1>
+        <div className="sent-code">
+          {/* DayCode says "Code" to a screen reader. */}
+          <span className="subtle small" aria-hidden="true">
+            Code
+          </span>
+          <DayCode code={view.trial_code} />
+        </div>
         <p className="sent-lead">
           {remaining === null || closesAt === null
             ? "The photo is revealed when the day closes."
@@ -330,6 +310,11 @@ function SentView(props: { view: DayView }): React.JSX.Element {
           <ShareSketchButton day={view.day} postClose={postClose} />
           <Link to="/">Back to home</Link>
         </div>
+        <SendCount
+          day={view}
+          className="muted small sent-count"
+          testId="sent-count"
+        />
       </section>
 
       {record === null ? null : (

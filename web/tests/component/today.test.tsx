@@ -801,6 +801,31 @@ describe("the stale tab and the rollover", () => {
     expect(screen.queryByText(/%/)).toBeNull();
   });
 
+  it("has no switch of modes and no row of days after the send", async () => {
+    // Owner ruling 2026-12-06: the send is done, and the ways on are
+    // the controls below the steps.
+    renderAt("/today");
+    await typeWord("cold");
+    fireEvent.click(await openReview());
+    await screen.findByText(/You're in for today/);
+    expect(screen.queryByRole("navigation", { name: "Play modes" })).toBeNull();
+    expect(screen.queryByLabelText("The day before")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // The code of the day stays, as one small line.
+    expect(screen.getByRole("img", { name: /^Code( \w){6}$/ })).toBeDefined();
+    // The count of sends stays, and opens the sketches of the day.
+    const count = screen.getByTestId("sent-count");
+    expect(within(count).getByRole("link").getAttribute("href")).toBe(
+      `/sends?day=${HARNESS_TODAY}`,
+    );
+    // The way to the other mode is the control below the steps.
+    expect(
+      screen
+        .getByRole("link", { name: "Play an instant trial while you wait" })
+        .getAttribute("href"),
+    ).toBe("/instant");
+  });
+
   it("shows the sent view with no local copy on another device", async () => {
     const base = makeMockApi({ today: HARNESS_TODAY });
     const api: Api = {
