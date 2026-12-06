@@ -128,6 +128,25 @@ def test_r3_no_score_bytes_while_open_and_closed(tmp_path) -> None:
     assert client.get(f"/image/{record.target_id}").status_code == 404
 
 
+def test_the_image_of_a_target_follows_a_reveal_from_a_second_process(
+        tmp_path) -> None:
+    """Spec AB1 F2: the cache of revealed targets reads a day again
+    until it is revealed. The reveal here goes to the store directly,
+    as the rollover timer does from its own process. The image path
+    reads the open day first."""
+    fixture, client = _world(tmp_path)
+    record = store.read_day_record(fixture["store"], DAY)
+    assert client.get(f"/image/{record.target_id}").status_code == 404
+    close_day(fixture["service_config"], providers=fixture["providers"],
+              clock=lambda: FIXED_CLOCK)
+    assert client.get(f"/image/{record.target_id}").status_code == 404
+    reveal_day(fixture["service_config"], clock=lambda: FIXED_CLOCK)
+    assert client.get(f"/image/{record.target_id}").status_code == 200
+    other = [image_id for image_id in fixture["image_ids"]
+             if image_id != record.target_id][0]
+    assert client.get(f"/image/{other}").status_code == 404
+
+
 def test_the_open_day_is_byte_identical_across_targets(tmp_path) -> None:
     # The pages retired on 2026-08-16. What an outsider reads
     # while a day is open is the day view, and it must not move

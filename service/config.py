@@ -27,7 +27,7 @@ _FIELDS = ("config_version", "player", "scoring_config", "data_root",
 # committed config stays readable (spec S2 ruling 3).
 _OPTIONAL_FIELDS = ("closes_at_utc", "signup", "public_data_url",
                     "pick_protocol", "beacon", "pool_roots_dir",
-                    "instant", "instant_day_cap")
+                    "instant", "instant_day_cap", "instant_guest_day_cap")
 
 # The pick protocols (spec VP1 section 6). "commit-v1" picks at the open
 # and publishes a commitment. "vp1" picks after the close from a beacon
@@ -76,6 +76,11 @@ class ServiceConfig:
     one UTC date (decision D4 of that spec). It is the bound on the
     provider cost of one date, thus a value of instant other than
     "off" needs it, and it needs a beacon part.
+
+    instant_guest_day_cap is the cap on the sends of guest trials on
+    one UTC date (spec AB1 D5). It is not more than instant_day_cap, and
+    instant "open" needs it: a script that makes guests then cannot use
+    the sends of the accounts.
     """
 
     player: str
@@ -91,6 +96,7 @@ class ServiceConfig:
     pool_roots_dir: str = "configs/pool-roots"
     instant: str = "off"
     instant_day_cap: int | None = None
+    instant_guest_day_cap: int | None = None
 
 
 def parse_service_config(raw: object, source: str) -> ServiceConfig:
@@ -179,6 +185,8 @@ def parse_service_config(raw: object, source: str) -> ServiceConfig:
             f"{source}: instant \"{instant}\" needs instant_day_cap - "
             "the cap on the sends of one date is the bound on the "
             "provider cost (spec IM1 decision D4)")
+    instant_guest_day_cap = _guest_share(raw, source, instant,
+                                         instant_day_cap)
     return ServiceConfig(
         player=raw["player"],
         scoring_config=raw["scoring_config"],
@@ -193,7 +201,29 @@ def parse_service_config(raw: object, source: str) -> ServiceConfig:
         pool_roots_dir=pool_roots_dir,
         instant=instant,
         instant_day_cap=instant_day_cap,
+        instant_guest_day_cap=instant_guest_day_cap,
     )
+
+
+def _guest_share(raw: dict, source: str, instant: str,
+                 instant_day_cap: int | None) -> int | None:
+    """The guest share of the instant sends (spec AB1 D5), or None."""
+    share = raw.get("instant_guest_day_cap")
+    if share is not None and (not isinstance(share, int)
+                              or isinstance(share, bool) or share < 1):
+        raise ServiceConfigError(
+            f"{source}.instant_guest_day_cap: expected an integer of 1 or "
+            "more")
+    if instant == "open" and share is None:
+        raise ServiceConfigError(
+            f"{source}: instant \"open\" needs instant_guest_day_cap - "
+            "the cap on the guest sends of one date (spec AB1 D5)")
+    if share is not None and instant_day_cap is not None \
+            and share > instant_day_cap:
+        raise ServiceConfigError(
+            f"{source}.instant_guest_day_cap: {share} is more than "
+            f"instant_day_cap ({instant_day_cap})")
+    return share
 
 
 def load_service_config(path: Path) -> ServiceConfig:

@@ -152,6 +152,15 @@ class InstantBook:
                        if entry.received_at is not None
                        and instant.utc_date(entry.received_at) == date)
 
+    def sent_kind_on(self, kind: str, date: str) -> int:
+        """The stored sends on one UTC date of the trials with a start
+        of this owner type (spec AB1 D5)."""
+        with self._lock:
+            return sum(1 for entry in self._entries.values()
+                       if entry.owner.kind == kind
+                       and entry.received_at is not None
+                       and instant.utc_date(entry.received_at) == date)
+
     def pending(self) -> tuple[Entry, ...]:
         """The sends with no result, in the sequence of the chain."""
         with self._lock:

@@ -2,7 +2,9 @@
 
 The window limiter counts uses in a sliding window, for each key
 and for the full process, and refuses when one of the two counts gets
-to its cap. Two uses share it. A device code is eight characters from
+to its cap. A limiter can have no count of the process (spec AB1 D1).
+A cap of the process stops each client when one script fills it. Two
+uses share it. A device code is eight characters from
 a 31-character alphabet and lives ten minutes, thus a guess is hopeless
 one at a time, and the limiter keeps it hopeless in bulk by counting
 redemptions that do not succeed. Practice scoring spends provider
@@ -19,6 +21,7 @@ submission must validate forever, whatever these values become.
 """
 
 import asyncio
+import ipaddress
 import logging
 import re
 import threading
@@ -74,8 +77,20 @@ GUEST_WINDOW_SECONDS = 24 * 60 * 60
 GUEST_CLIENT_CAP = 10
 GUEST_GLOBAL_CAP = 1_000
 
+# The instant sends of one client address (spec AB1 D4): the stored
+# sends of each owner behind that address, in a window of 24 hours. The
+# limiter has no count of the process, because instant_day_cap is that
+# count.
+INSTANT_ADDRESS_WINDOW_SECONDS = 24 * 60 * 60
+INSTANT_ADDRESS_CAP = 40
+
+# The bits of an IPv6 address that name one client (spec AB1 D3). One
+# network of a host has 2^64 addresses, thus one full address is not
+# one client.
+IPV6_CLIENT_BITS = 64
+
 _BODY_TOO_LARGE = b'{"cause":"body-too-large"}'
-_BODY_TOO_SLOW = b'{"cause":"body-too-slow"}'
+BODY_TOO_SLOW = b'{"cause":"body-too-slow"}'
 
 _INVITE_PATH = re.compile(r"/join/[^\s?\"]*")
 
@@ -85,16 +100,18 @@ class WindowLimiter:
     """Counts uses in a sliding window, for each key and in total.
 
     A container of counts in the shell: the handlers share one, and
-    the lock serializes the threads that can touch it.
+    the lock serializes the threads that can touch it. With global_cap
+    None the limiter counts for each key alone (spec AB1 D1).
     """
 
     window_seconds: float = WINDOW_SECONDS
     client_cap: int = CLIENT_CAP
-    global_cap: int = GLOBAL_CAP
+    global_cap: int | None = GLOBAL_CAP
     clock: Callable[[], float] = time.monotonic
     _by_key: dict[str, deque] = field(default_factory=dict)
     _total: deque = field(default_factory=deque)
     _lock: threading.Lock = field(default_factory=threading.Lock)
+    _sweep_mark: int = 0
 
     def _trim(self, times: deque, now: float) -> None:
         while times and now - times[0] >= self.window_seconds:
@@ -112,24 +129,32 @@ class WindowLimiter:
                     del self._by_key[key]
                     times = None
             client_count = 0 if times is None else len(times)
-            return client_count < self.client_cap \
-                and len(self._total) < self.global_cap
+            return client_count < self.client_cap and (
+                self.global_cap is None
+                or len(self._total) < self.global_cap)
 
     def record(self, key: str) -> None:
         """Count one use, for the key and in total."""
         with self._lock:
             now = self.clock()
             self._by_key.setdefault(key, deque()).append(now)
-            self._total.append(now)
-            if len(self._by_key) > self.global_cap:
+            if self.global_cap is not None:
+                self._total.append(now)
+            bound = self._sweep_mark if self.global_cap is None \
+                else self.global_cap
+            if len(self._by_key) > bound:
                 self._sweep(now)
+                self._sweep_mark = 2 * len(self._by_key)
 
     def _sweep(self, now: float) -> None:
         """Drop each key with no use in the window.
 
-        The global cap holds the live keys to global_cap at most, thus
-        this removal at that count keeps the table bounded, with each
-        count of keys.
+        With a cap of the process, the live keys are global_cap at
+        most, thus this removal at that count keeps the table bounded.
+        With no cap of the process, the table doubles between two
+        removals. The cost of one removal thus divides between the
+        records before it, and the table is at most two times the live
+        keys.
         """
         for key in [name for name, times in self._by_key.items()
                     if not times or now - times[-1] >= self.window_seconds]:
@@ -137,19 +162,43 @@ class WindowLimiter:
 
 
 def client_key(peer: str | None, forwarded_for: str | None) -> str:
-    """The address to count one redemption against.
+    """The client to count one use against.
 
     Behind the edge, the peer is the loopback address and Caddy
     appends the client's address to X-Forwarded-For. The last entry
     is the one the edge wrote. The entries before it come from the
     client and prove nothing. With no edge in front, the peer is the
-    client.
+    client. An IPv6 address counts by its network (spec AB1 D3).
     """
     if peer in ("127.0.0.1", "::1") and forwarded_for:
         last = forwarded_for.split(",")[-1].strip()
         if last:
-            return last
-    return peer or "unknown"
+            return address_group(last)
+    if not peer:
+        return "unknown"
+    return address_group(peer)
+
+
+def address_group(address: str) -> str:
+    """The client that one address names (spec AB1 D3).
+
+    An IPv4 address names one client. An IPv6 address names the network
+    of its first IPV6_CLIENT_BITS bits. An IPv6 address that holds an
+    IPv4 address names that IPv4 address. Text that is not an address
+    stays as it is: a test client has a name and no address.
+    """
+    try:
+        parsed = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if isinstance(parsed, ipaddress.IPv4Address):
+        return str(parsed)
+    if parsed.ipv4_mapped is not None:
+        return str(parsed.ipv4_mapped)
+    # From the integer value: the zone of a scoped address stays out.
+    network = ipaddress.IPv6Network((int(parsed), IPV6_CLIENT_BITS),
+                                    strict=False)
+    return str(network)
 
 
 def guest_limiter() -> WindowLimiter:
@@ -170,8 +219,26 @@ def instant_day_cap(owner_kind: str) -> int:
 
 
 def name_failure_limiter() -> WindowLimiter:
-    """A limiter of failures for each username (spec A2 decision D10)."""
-    return WindowLimiter(client_cap=NAME_FAILURE_CAP)
+    """A limiter of failures for each username (spec A2 decision D10).
+
+    It has no count of the process (spec AB1 D1).
+    """
+    return WindowLimiter(client_cap=NAME_FAILURE_CAP, global_cap=None)
+
+
+def password_failure_limiter() -> WindowLimiter:
+    """A limiter of password failures for each client address.
+
+    The cap of spec A2 section 9.2, with no count of the process (spec
+    AB1 D1). That count stopped each sign-in when a script filled it.
+    """
+    return WindowLimiter(global_cap=None)
+
+
+def instant_address_limiter() -> WindowLimiter:
+    """A limiter of instant sends for each client address (AB1 D4)."""
+    return WindowLimiter(window_seconds=INSTANT_ADDRESS_WINDOW_SECONDS,
+                         client_cap=INSTANT_ADDRESS_CAP, global_cap=None)
 
 
 def signup_limiter() -> WindowLimiter:
@@ -335,7 +402,7 @@ class BodyCap:
                     if not message.get("more_body", False):
                         break
         except TimeoutError:
-            await _refuse(send, 408, _BODY_TOO_SLOW)
+            await _refuse(send, 408, BODY_TOO_SLOW)
             return
         pending = iter(messages)
 

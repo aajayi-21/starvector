@@ -46,7 +46,7 @@ def _world(tmp_path: Path, *, dev_only: bool = False):
                        tmp_path)
     config = dataclasses.replace(
         fixture["service_config"], signup="open", instant="open",
-        instant_day_cap=400)
+        instant_day_cap=400, instant_guest_day_cap=400)
     app = create_app(config, operator_token=OPERATOR_TOKEN,
                      digester=QuickDigester(), usual_passwords=frozenset(),
                      proof_keys=QUICK_PROOF_KEYS, proof_settings=QUICK_PROOF)

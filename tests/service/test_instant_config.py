@@ -22,8 +22,11 @@ def test_a_config_with_no_field_has_instant_off() -> None:
 
 @pytest.mark.parametrize("mode", ["accounts", "open"])
 def test_instant_parses_with_a_beacon_and_a_cap(mode: str) -> None:
+    # Open mode also needs the guest share (spec AB1 D5).
+    guest_share = {"instant_guest_day_cap": 200} if mode == "open" else {}
     config = parse_service_config(_config(
-        instant=mode, instant_day_cap=400, beacon={"kind": "fake"}), "test")
+        instant=mode, instant_day_cap=400, beacon={"kind": "fake"},
+        **guest_share), "test")
     assert config.instant == mode
     assert config.instant_day_cap == 400
 

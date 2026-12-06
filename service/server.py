@@ -302,14 +302,42 @@ def _mime_of(image_bytes: bytes) -> str:
     return "application/octet-stream"
 
 
-def _revealed_targets(root: Path) -> dict[str, str]:
-    """Map of target image id to day, for revealed days alone."""
-    targets: dict[str, str] = {}
-    for day in store.list_days(root):
-        record = store.read_day_record(root, day)
-        if record.status == "revealed":
-            targets[record.target_id] = day
-    return targets
+class RevealedTargets:
+    """The target of each revealed day, read one time for each day.
+
+    The image path reads this for each GET, with no session. A walk of
+    each day record for each GET makes the cost of one GET increase
+    with the count of days (spec AB1 F2).
+
+    A revealed day keeps its status and its target: the store moves a
+    day forward alone (open, closing, closed, revealed). Thus a day
+    that is revealed stays in the cache. Each read lists the days
+    again and reads the record of each day that is not revealed at
+    this time. A reveal by a different process (the rollover timer)
+    thus shows at the next read. A container of values in the shell:
+    the lock serializes the threads of the handlers.
+    """
+
+    def __init__(self, root: Path) -> None:
+        self._root = root
+        self._lock = threading.Lock()
+        self._days: set[str] = set()
+        self._targets: set[str] = set()
+
+    def has(self, image_id: str) -> bool:
+        """Tell if the image is the target of a revealed day.
+
+        Each use reads again the record of a day that is not revealed.
+        """
+        with self._lock:
+            for day in store.list_days(self._root):
+                if day in self._days:
+                    continue
+                record = store.read_day_record(self._root, day)
+                if record.status == "revealed":
+                    self._days.add(day)
+                    self._targets.add(record.target_id)
+            return image_id in self._targets
 
 
 def create_app(service_config: ServiceConfig,
@@ -412,6 +440,11 @@ def create_app(service_config: ServiceConfig,
         has_proof_key=proof_keys is not None)
     if instant_stop is not None:
         raise ServiceConfigError(instant_stop)
+    if service_config.instant == "open" \
+            and service_config.instant_guest_day_cap is None:
+        raise ServiceConfigError(
+            "instant \"open\" needs instant_guest_day_cap - the cap on "
+            "the guest sends of one date (spec AB1 D5)")
     # The season facts (spec BR1 section 6): a pool with the dev_only
     # flag is a test season, and its numbers stay off each public
     # surface (spec P1a R13). The app labels them as test numbers.
@@ -439,8 +472,9 @@ def create_app(service_config: ServiceConfig,
     app.add_middleware(limits.BodyCap, exempt=("/api/account/avatar",))
     code_limiter = limits.WindowLimiter()
     # The password counters (spec A2 section 9.2). Each failure counts
-    # for its client address and for its username.
-    address_failures = limits.WindowLimiter()
+    # for its client address and for its username, with no count of the
+    # process (spec AB1 D1).
+    address_failures = limits.password_failure_limiter()
     name_failures = limits.name_failure_limiter()
     signup_counts = limits.signup_limiter()
     spent_proofs = proofs.SpentProofs()
@@ -2003,6 +2037,7 @@ def create_app(service_config: ServiceConfig,
                     root=root, data_root=data_root,
                     roots_dir=Path(service_config.pool_roots_dir),
                     day_cap_all=service_config.instant_day_cap,
+                    guest_day_cap_all=service_config.instant_guest_day_cap,
                     source=_instant_source(), wired=wired,
                     scoring_config_path=service_config.scoring_config,
                     notice=notice.NOTICE_VERSION)
@@ -2029,11 +2064,14 @@ def create_app(service_config: ServiceConfig,
             settle_loop.measure()
     # The start-up path starts the loop, and a test calls tick.
     app.state.instant = settle_loop
+    send_claims = settle.SendClaims()
 
     # Guest play (spec IM1 section 7). The map of the claims is a
     # cache of the claim records, and a sign-up adds to it.
     guests_on = instant_mode == "open"
     guest_counts = limits.guest_limiter()
+    # The stored instant sends of each client address (spec AB1 D4).
+    instant_addresses = limits.instant_address_limiter()
     claims: dict[str, tuple[str, ...]] = \
         guests.claims_by_player(root) if book is not None else {}
     claims_lock = threading.Lock()
@@ -2238,6 +2276,8 @@ def create_app(service_config: ServiceConfig,
         if _instant_needs_agreement(owner):
             return Response(content=_NO_AGREEMENT, status_code=409,
                             media_type="application/json")
+        if not instant_addresses.allowed(_address_key(request)):
+            return _instant_refusal(settle.Refused(429, "instant-limit"))
         assert book is not None
 
         def work() -> instant_book.Entry:
@@ -2266,6 +2306,11 @@ def create_app(service_config: ServiceConfig,
         there before the pulse of the send, thus no step reads one.
         The encode comes before the write: a provider that refuses
         stores nothing.
+
+        An owner has one send at a time that is not complete (spec AB1
+        F1). The claim comes before the checks of the trial. A POST that
+        comes while a send of its owner encodes thus pays for no encode.
+        It gets the refusal of a trial with a send.
         """
         owner = _instant_owner(request)
         if isinstance(owner, Response):
@@ -2273,6 +2318,28 @@ def create_app(service_config: ServiceConfig,
         if _instant_needs_agreement(owner):
             return Response(content=_NO_AGREEMENT, status_code=409,
                             media_type="application/json")
+        # The cap of the client address comes before the claim and the
+        # encode, and a stored send counts (spec AB1 D4).
+        address = _address_key(request)
+        if not instant_addresses.allowed(address):
+            return _instant_refusal(settle.Refused(429, "instant-limit"))
+        if not send_claims.claim(owner):
+            return JSONResponse({"cause": "instant-sent"}, status_code=409,
+                                headers=_NO_STORE)
+        try:
+            return await _claimed_send(request, owner, address, date,
+                                       trial_id)
+        finally:
+            send_claims.release(owner)
+
+    async def _claimed_send(request: Request, owner: instant.Owner,
+                            address: str, date: str,
+                            trial_id: str) -> Response:
+        """Steps 3 to 8 of one send.
+
+        The caller holds the claim of the owner. A stored send counts
+        for the client address.
+        """
         assert book is not None and settle_loop is not None
         owners = _owners_of(owner)
         day_cap = limits.instant_day_cap(owner.kind)
@@ -2309,6 +2376,7 @@ def create_app(service_config: ServiceConfig,
             # took the first.
             return JSONResponse({"cause": "instant-sent"}, status_code=409,
                                 headers=_NO_STORE)
+        instant_addresses.record(address)
         return JSONResponse(settle.receipt_value(send), headers=_NO_STORE)
 
     @app.get("/api/instant/head")
@@ -3166,6 +3234,10 @@ def create_app(service_config: ServiceConfig,
         the server holds at most the cap plus one chunk in
         memory. The store writer then checks the cap and the
         magic bytes again, in that sequence, before a write.
+
+        The body cap does not read this path, thus the read has the
+        deadline of the body cap here (spec AB1 F3). A client that
+        sends one byte at a time cannot hold the connection without end.
         """
         caller = _caller(request)
         if isinstance(caller, Response):
@@ -3175,11 +3247,17 @@ def create_app(service_config: ServiceConfig,
             return JSONResponse(_AVATAR_CAP_REFUSAL, status_code=400)
         received = 0
         chunks = []
-        async for chunk in request.stream():
-            received += len(chunk)
-            if received > store.AVATAR_BYTE_CAP:
-                return JSONResponse(_AVATAR_CAP_REFUSAL, status_code=400)
-            chunks.append(chunk)
+        try:
+            async with asyncio.timeout(limits.BODY_READ_SECONDS):
+                async for chunk in request.stream():
+                    received += len(chunk)
+                    if received > store.AVATAR_BYTE_CAP:
+                        return JSONResponse(_AVATAR_CAP_REFUSAL,
+                                            status_code=400)
+                    chunks.append(chunk)
+        except TimeoutError:
+            return Response(content=limits.BODY_TOO_SLOW, status_code=408,
+                            media_type="application/json")
         try:
             record = store.set_account_avatar(
                 root, caller, b"".join(chunks),
@@ -3309,13 +3387,14 @@ def create_app(service_config: ServiceConfig,
                             media_type="application/json")
         return Response(content=data, media_type=media_type)
 
+    revealed_targets = RevealedTargets(root)
+
     @app.get("/image/{image_id}")
     def image(request: Request, image_id: str) -> Response:
         if not (dev_mode and _operator_ok(request)):
-            targets = _revealed_targets(root)
             # The target of an instant trial with a result is public
             # too (spec IM1 section 12.4).
-            if image_id not in targets and not (
+            if not revealed_targets.has(image_id) and not (
                     book is not None and book.has_target(image_id)):
                 return Response(content=_NOT_REVEALED, status_code=404,
                                 media_type="application/json")

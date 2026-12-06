@@ -489,9 +489,20 @@ a smaller one.
 
    Play one trial with your own account. The result comes 3 to 6
    seconds after the send.
-3. When that is good, change the value to `"open"` and load the config
-   again. The first screen then has `Try an instant trial`, and a guest
-   has 5 sends on a date. `"off"` puts the two back.
+3. When that is good, change the value to `"open"`, add the guest share
+   (spec AB1 D5), and load the config again:
+
+   ```
+   "instant": "open",
+   "instant_day_cap": <the number of the measurement>,
+   "instant_guest_day_cap": <half of instant_day_cap>
+   ```
+
+   The first screen then has `Try an instant trial`, and a guest has 5
+   sends on a date. The guests of all clients stop at
+   `instant_guest_day_cap`, and accounts go on to `instant_day_cap`. With
+   `"open"` and no `instant_guest_day_cap`, the server does not start.
+   `"off"` puts the two back.
 
 ### What the server does
 
@@ -506,8 +517,10 @@ a smaller one.
   config. Make such a change at a quiet time, and read the journal after
   it.
 - **The refusals that a player sees.** `instant-limit` is the cap of
-  one player. `instant-full` is `instant_day_cap`. `clock` is the clock
-  guard. `encoder` is the model provider, and that send is not stored.
+  one player, or the cap of 40 sends in 24 hours for one client address
+  (spec AB1 D4). `instant-full` is `instant_day_cap`, or
+  `instant_guest_day_cap` for a guest. `clock` is the clock guard.
+  `encoder` is the model provider, and that send is not stored.
 
 ### A response that must not be public
 

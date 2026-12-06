@@ -94,7 +94,8 @@ def main() -> None:
     config = dataclasses.replace(
         fixture["service_config"], closes_at_utc="22:00", signup="open",
         pick_protocol="vp1" if vp1 else "commit-v1",
-        instant="open", instant_day_cap=1_000_000)
+        instant="open", instant_day_cap=1_000_000,
+        instant_guest_day_cap=1_000_000)
 
     def clock() -> str:
         return FIXED_CLOCK

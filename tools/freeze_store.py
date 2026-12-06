@@ -173,7 +173,8 @@ def _instant_part(root: Path, data: Path, config: object,
         load_scoring_config(Path(config_path)), config_path, data, providers)
     world = settle.instant_world(
         root=root, data_root=data, roots_dir=Path(config.pool_roots_dir),
-        day_cap_all=INSTANT_DAY_CAP, source=make_source(config.beacon),
+        day_cap_all=INSTANT_DAY_CAP, guest_day_cap_all=INSTANT_DAY_CAP,
+        source=make_source(config.beacon),
         wired=wired, scoring_config_path=config_path,
         notice=notice.NOTICE_VERSION)
     book = instant_book.InstantBook()

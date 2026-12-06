@@ -248,6 +248,8 @@ The server does not use local randomness in each of these conditions
 | New guests of one client in 24 hours | 10 | §22 D5 |
 | New guests of all clients in 24 hours | 1,000 | §22 D5 |
 | Starts with no send, for one owner | 1 | §12.2 |
+| Stored sends of one client address in 24 hours, for all its owners | 40 | spec AB1 D4 |
+| Sends of guests on one UTC date | `instant_guest_day_cap` | spec AB1 D5 |
 
 - **The date** of a send is the UTC date of `received_at`.
 - **The count comes from the store.** The server counts the stored sends
@@ -261,7 +263,13 @@ The server does not use local randomness in each of these conditions
 - **The cap of all owners is the money cap.** One send is one encode.
   The cost of one day is thus below the cap times the cost of one send.
   The cap counts sends, thus no provider datum goes to the server code
-  (`CLAUDE.md` §6).
+  (`CLAUDE.md` §6). An owner has one send at a time that is not
+  complete (spec AB1 F1), thus parallel sends do not each pay for an
+  encode.
+- **The cap of an address** (spec AB1 D4) counts in memory, in a window
+  of 24 hours, and gives 429 `{"cause":"instant-limit"}`. **The guest
+  share** (spec AB1 D5) counts the stored sends of trials with a guest
+  start, and gives 503 `{"cause":"instant-full"}` to a guest.
 - One client can thus cause no more than 50 guest sends on one date:
   10 guests with 5 sends each.
 

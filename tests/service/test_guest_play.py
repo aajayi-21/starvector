@@ -28,7 +28,8 @@ def _config(tmp_path: Path, *, mode: str = "open", dev_only: bool = True):
                        tmp_path)
     config = dataclasses.replace(
         fixture["service_config"], signup="open", instant=mode,
-        instant_day_cap=None if mode == "off" else 400)
+        instant_day_cap=None if mode == "off" else 400,
+        instant_guest_day_cap=400 if mode == "open" else None)
     return fixture, config
 
 

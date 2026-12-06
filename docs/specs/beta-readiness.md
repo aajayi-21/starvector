@@ -208,6 +208,8 @@ client address and for the process, in a 10-minute window: 10 for an
 address and 200 in total. At a cap the answer is 429 before the store
 is read. Behind Caddy, the address is the last entry of
 `X-Forwarded-For`.
+*Note, 2026-12-05 (spec AB1 D3):* an IPv6 address counts by its first
+64 bits, thus the addresses of one IPv6 network share one count.
 
 ### 4.3 What else moved
 

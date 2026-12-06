@@ -211,6 +211,16 @@ def _kinds_of_mix() -> list[str]:
             for _ in range(count)]
 
 
+def _address_of(name: str) -> str:
+    """A client address for one player of the measurement.
+
+    The names are p00000, p00001, and so on. The private range
+    10.0.0.0/8 gives each player one address.
+    """
+    number = int(name[1:])
+    return f"10.{number // 65536 % 256}.{number // 256 % 256}.{number % 256}"
+
+
 async def _client_loop(client, *, stop_at: float, names: list[str],
                        sessions: dict[str, str], unsent: deque,
                        world: dict, rng: random.Random,
@@ -238,7 +248,11 @@ async def _client_loop(client, *, stop_at: float, names: list[str],
                     body = world["record"]
             case "instant":
                 method, path = "POST", "/api/instant/start"
-        cookie = {"cookie": f"sv_session={sessions[name]}"}
+        # Each player has its own client address, as each player behind
+        # the edge does: the instant cap of one address (spec AB1 D4)
+        # then reads as it does on a live box.
+        cookie = {"cookie": f"sv_session={sessions[name]}",
+                  "x-forwarded-for": _address_of(name)}
         started = time.perf_counter()
         answer = await client.request(method, path, json=body,
                                       headers=cookie)
