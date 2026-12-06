@@ -52,6 +52,7 @@ SAMPLES = {
     ("day", "day-scores"): ["--date", OPEN_DAY],
     ("db", "export"): ["--out", "o"], ("public",): ["withheld"],
     ("rollup", "assemble"): [], ("pool-keys", "make"): [],
+    ("analysis", "image-bias"): ["--from", FIRST_DAY],
 }
 
 
@@ -345,6 +346,8 @@ def test_quarantine_wants_a_day_that_a_close_holds(tmp_path, monkeypatch,
     (("rollup", "assemble", "--scoring-config-hash", "abc"),
      "service.rollup", ["assemble", "--scoring-config-hash", "abc"]),
     (("pool-keys", "make"), "service.pool_keys", ["make"]),
+    (("analysis", "image-bias", "--from", FIRST_DAY, "--to", OPEN_DAY),
+     "service.image_bias", ["--from", FIRST_DAY, "--to", OPEN_DAY]),
 ])
 def test_a_module_command_gets_the_arguments_with_no_change(
         tmp_path, monkeypatch, capsys, words, module, expected) -> None:

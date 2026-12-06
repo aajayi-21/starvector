@@ -1,7 +1,7 @@
 # Spec IB1 — the image bias: one analysis table for the pool
 
 **Status:** ruled 2026-12-06 (§11), built on branch `feat/image-bias`. O9
-and O10 (§12) are open.
+and O10 (§12) are open. §14 records the changes made at build time.
 **Phase:** after the production cutover. The production pool is
 `prod-wit-001` (1,393 images), and daily and instant trials are in play.
 **Architecture sections:** §13 (Layer 5, commonness), §16 (Layer 8), §17
@@ -405,3 +405,22 @@ The owner ruled O1 to O8 as proposed.
 - **A split by the modality of a send.** A channel surface reads the
   sends that activate that channel, and no surface splits the sends by
   what they contain (I5).
+
+## 14. Changes at build time
+
+- **The test of the transport** is `tests/providers/test_cache_only.py`.
+  The draft put it in `tests/unit/`. The tests of the OpenRouter
+  encoders are in `tests/providers/`.
+- **The variance values of `meta.json`** have twelve decimal places. A
+  variance of the image bias is small against the six places of a
+  measured value.
+- **A target that is not in the wired pool** stops the command, with the
+  send named.
+- **The columns of the image as the target** are `days`, and for each
+  set `sends` and `mean`.
+- **The fence test** also reads `service/`, and it reads the text of
+  each module for the name of the command and of its directory. The
+  permitted modules are in that test.
+- **Decision D8** adds `analysis image-bias` to the command table of
+  spec OC1, with the sentence in spec OC1 §3.4. The command writes no
+  journal record, as each module command (spec OC1 ruling D8).

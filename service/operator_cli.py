@@ -1541,6 +1541,10 @@ def _module_entry(name: str) -> Callable[[list[str]], int]:
             from service import pool_keys
 
             return pool_keys.main
+        case "service.image_bias":
+            from service import image_bias
+
+            return image_bias.main
         case _:
             raise plan.Refusal(f"no module command {name!r}")
 

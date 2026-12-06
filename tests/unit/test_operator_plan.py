@@ -35,6 +35,8 @@ SPEC_PATHS = {
     ("day", "rescore"), ("day", "migrate"), ("day", "day-scores"),
     ("db", "export"), ("public",), ("rollup", "assemble"),
     ("pool-keys", "make"),
+    # Spec IB1 decision D8.
+    ("analysis", "image-bias"),
 }
 
 # The facts that give each `yes` command its question.
@@ -155,6 +157,13 @@ def test_the_module_arguments_keep_the_words_of_the_operator() -> None:
     assert plan.module_argv(plan.command_for(("pool-keys", "make")),
                             "c.json", []) == (
         "service.pool_keys", ["--service-config", "c.json", "make"])
+    # The module of spec IB1 has no word of its own before the
+    # arguments of the operator.
+    assert plan.module_argv(
+        plan.command_for(("analysis", "image-bias")), "c.json",
+        ["--from", "2026-11-21"]) == (
+        "service.image_bias",
+        ["--service-config", "c.json", "--from", "2026-11-21"])
     with pytest.raises(plan.Refusal):
         plan.module_argv(plan.command_for(("days",)), "c.json", [])
 
