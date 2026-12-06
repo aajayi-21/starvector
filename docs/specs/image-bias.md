@@ -328,7 +328,7 @@ The statistic (`tests/unit/test_image_bias_stat.py`):
 - A cell of the target group is not counted.
 - An owner with many equal sends makes `se_owner` larger than `se_send`.
 
-The transport (`tests/unit/test_cache_only.py`):
+The transport (`tests/providers/test_cache_only.py`):
 
 - An encoder with an empty cache raises `ProviderCacheMiss` and sends
   nothing.
