@@ -9,6 +9,7 @@
  * the reader's theme.
  */
 
+import { strokeWidthFor } from "../sketch/core";
 import type { ShareCard, SketchCard } from "./card";
 import { CARD_HEIGHT, CARD_WIDTH } from "./card";
 
@@ -64,10 +65,6 @@ const FONT =
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 const MARGIN = 72;
 const SKETCH_SIDE = 420;
-/** The line width of the sketch at SKETCH_SIDE. */
-const SKETCH_LINE = 5;
-/** The line width of the sketch that fills the card of a sketch. */
-const BIG_SKETCH_LINE = 6;
 
 function font(weight: number, size: number, family: string = FONT): string {
   return `${weight} ${size}px ${family}`;
@@ -174,13 +171,18 @@ function drawMeter(
   context.fillText("100%", x + width, y + height + 22);
 }
 
+/**
+ * Draw one sketch in a square of the given side. The line has the
+ * share of the side that the scorer's render has (strokeWidthFor): a
+ * card had a width of its own before, and the sketch came out heavier
+ * than the player drew it.
+ */
 function drawSketch(
   context: CardContext,
   strokes: ReadonlyArray<CardStroke>,
   x: number,
   y: number,
   side: number,
-  lineWidth: number = SKETCH_LINE,
 ): void {
   context.fillStyle = COLOR.canvas;
   roundedRect(context, x, y, side, side, 24);
@@ -192,7 +194,7 @@ function drawSketch(
   context.save();
   roundedRect(context, x, y, side, side, 24);
   context.clip();
-  context.lineWidth = lineWidth;
+  context.lineWidth = strokeWidthFor(side);
   context.lineCap = "round";
   context.lineJoin = "round";
   for (const stroke of strokes) {
@@ -311,7 +313,7 @@ export function drawSketchCard(
 ): void {
   const inner = CARD_WIDTH - 2 * MARGIN;
   drawFrame(context, card.dateLine, null, 120);
-  drawSketch(context, strokes, MARGIN, 200, inner, BIG_SKETCH_LINE);
+  drawSketch(context, strokes, MARGIN, 200, inner);
   context.textAlign = "left";
   context.textBaseline = "alphabetic";
   context.fillStyle = COLOR.muted;

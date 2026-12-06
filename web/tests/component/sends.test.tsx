@@ -118,6 +118,9 @@ describe("the sends screen: send, then see (spec SS1 §4)", () => {
     expect(colors).toContain("#eceff4");
     expect(colors).toContain("#81a1c1");
     expect(picture?.getAttribute("viewBox")).toBe("0 0 100 100");
+    // A small picture in a row of many keeps its own line: the rule of
+    // a shared sketch (spec SS1 D7) is for one sketch at a large size.
+    expect(lines[0]?.getAttribute("stroke-width")).toBe("1.2");
   });
 
   it("loads the earlier sends with Show more, to the first send", async () => {
