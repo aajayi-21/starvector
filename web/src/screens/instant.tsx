@@ -56,7 +56,7 @@ import {
 } from "../sketch/core";
 import { ChanceMeter } from "../ui/chance-meter";
 import { DayCode } from "../ui/code-cells";
-import { ordinal, percentBeaten } from "../ui/format";
+import { chanceLine, ordinal, percentBeaten } from "../ui/format";
 import { useGuestGate } from "../ui/guest-gate-context";
 import { PlayFrame, PlayHow, PlayMessage, PlaySwitch } from "../ui/play-switch";
 import { Credit, WordMatches } from "./reveal";
@@ -701,6 +701,9 @@ function InstantResult(props: {
           {trial.decoy_count} photos.
         </p>
         <ChanceMeter p={trial.p} />
+        <p className="chance-line">
+          {chanceLine(trial.target_rank, trial.decoy_count + 1)}
+        </p>
         <p className="muted small">
           It was your {ordinal(trial.target_rank)}-closest match. Chance is 50%,
           and this trial is in your public record.

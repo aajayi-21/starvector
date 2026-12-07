@@ -80,6 +80,35 @@ export function sendCountText(sends: number, open: boolean): string {
     : `${sends.toLocaleString("en-US")} players have sent today`;
 }
 
+/**
+ * How often a result this high comes by chance (spec IM1 §5.5, owner
+ * ruling 2026-12-06): one sentence beside one result, so a high number
+ * of one trial does not read as a match.
+ *
+ * `targetRank` is the place of the photo among `total` photos, 1 for
+ * the closest. With no information each place has an equal chance, so
+ * a result this high or higher comes in `targetRank` of `total` trials.
+ * A rare result reads as "1 trial in N", with N rounded down so the
+ * result never reads better than it is. A usual result reads in tenths.
+ * The sentence has no cutoff and no mark: it is a function of the rank
+ * alone (rule I2).
+ */
+export function chanceLine(targetRank: number, total: number): string {
+  const rank = Math.min(Math.max(targetRank, 1), total);
+  const oneIn = Math.floor(total / rank);
+  if (oneIn >= 10) {
+    return `About 1 trial in ${oneIn.toLocaleString("en-US")} scores this high by chance.`;
+  }
+  const tenths = Math.round((10 * rank) / total);
+  if (tenths >= 10) {
+    return "Nearly every trial scores this high by chance.";
+  }
+  if (tenths <= 1) {
+    return "About 1 trial in 10 scores this high by chance.";
+  }
+  return `About ${tenths} trials in 10 score this high by chance.`;
+}
+
 /** 1 → "1st", 22 → "22nd", 113 → "113th". */
 export function ordinal(n: number): string {
   const tens = n % 100;

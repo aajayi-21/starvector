@@ -99,6 +99,10 @@ describe("the instant trial, for an account", () => {
       /^\d+%$/,
     );
     expect(within(result).getByText(/Chance is 50%/)).toBeDefined();
+    // One sentence says how often chance gives a result this high.
+    expect(
+      within(result).getByText(/scores? this high by chance\.$/),
+    ).toBeDefined();
     expect(within(result).getByText("How this photo was picked")).toBeDefined();
     // No hit mark and no cutoff words (rule I2).
     expect(result.textContent).not.toMatch(/\bhit\b|success|correct/i);
