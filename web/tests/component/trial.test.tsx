@@ -75,6 +75,24 @@ describe("the public page of an instant trial (spec IM1 §10)", () => {
     ).toBeDefined();
   });
 
+  it("draws the sketch with the line of the drawing", async () => {
+    // The page shows one sketch at about half its width. The line has
+    // the share of the side that the scorer's render has: 3 on 512.
+    const { api, paths } = await played();
+    renderAt(paths[0] ?? "", api);
+    const picture = await screen.findByRole("img", {
+      name: "The sketch of ade",
+    });
+    const lines = Array.from(picture.querySelectorAll("polyline"));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      expect(Number(line.getAttribute("stroke-width"))).toBeCloseTo(
+        (100 * 3) / 512,
+        10,
+      );
+    }
+  });
+
   it("shows the sketch alone, and says how many typed lines it leaves out", async () => {
     const { api, paths } = await played();
     renderAt(paths[0] ?? "", api);

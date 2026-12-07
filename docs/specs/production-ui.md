@@ -491,6 +491,7 @@ values that the owner accepted on 2026-11-20.
 | smallest piece | 2 points and 0.5 CSS px of length, the minimum point distance |
 | numeric floor of a cut | 1e-9: a shorter erased part is a tangent touch and erases nothing |
 | stroke width | 3 CSS px. The code has had this value since B3, and the table above did not record it |
+| line width of a shared sketch | the side of the sketch multiplied by 3 and divided by 512: the stroke width on the canvas of the scorer's render (spec S1 D4). Owner ruling of 2026-12-06 for the share images and the public trial page (spec SS1 D7). The canvas keeps 3 CSS px |
 
 ## 10. Build items
 

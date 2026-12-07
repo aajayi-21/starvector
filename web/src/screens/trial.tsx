@@ -19,9 +19,10 @@ import { useEffect } from "react";
 import { useApi } from "../api/client";
 import type { PublicTrial } from "../api/types";
 import { friendlyMessage, isRefusal } from "../api/types";
+import { strokeWidthFor } from "../sketch/core";
 import { ChanceMeter } from "../ui/chance-meter";
 import { chanceLine, ordinal, percentBeaten } from "../ui/format";
-import { SketchThumb } from "../ui/sketch-thumb";
+import { SketchThumb, THUMB_BOX } from "../ui/sketch-thumb";
 import { Credit } from "./reveal";
 
 /**
@@ -127,6 +128,9 @@ function TrialPage(props: { trial: PublicTrial }): React.JSX.Element {
             <SketchThumb
               strokes={trial.strokes}
               label={`The sketch of ${who}`}
+              // One sketch at the width of the page: the line of the
+              // drawing, and not the heavier line of a small picture.
+              lineWidth={strokeWidthFor(THUMB_BOX)}
             />
           ) : (
             <p className="trial-mark" role="note">
