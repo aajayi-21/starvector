@@ -50,7 +50,6 @@ import {
 import { GroupControls } from "../intake/groups-card";
 import { ImpressionsCard } from "../intake/impressions-card";
 import { sendBlock, sendBlockHint } from "../intake/send-gate";
-import { ReplayCanvas } from "../sketch/canvas";
 import type { DocHistory, Point, SketchDoc } from "../sketch/core";
 import {
   addRelation,
@@ -82,6 +81,7 @@ import { isPostClose } from "../ui/pick-copy";
 import { PlayFrame, PlayHow, PlayMessage, PlaySwitch } from "../ui/play-switch";
 import { SendCount } from "../ui/send-count";
 import { ShareSketchButton } from "../ui/share-button";
+import { SketchReplay } from "../ui/sketch-replay";
 
 const DRAFT_DEBOUNCE_MS = 500;
 
@@ -242,6 +242,7 @@ function SentView(props: { view: DayView }): React.JSX.Element {
   const { view } = props;
   const remaining = useRemaining(view.closes_at);
   const [record] = useState(() => readSent(view.day));
+  const names = useDayNames();
   const postClose = isPostClose(view.protocol);
   // The close against the reader's clock: "4:00 PM", "tomorrow 4:00 PM".
   const now =
@@ -321,9 +322,13 @@ function SentView(props: { view: DayView }): React.JSX.Element {
         <section className="sent-record" aria-labelledby="sent-what">
           <h2 id="sent-what">What you sent</h2>
           {record.canvas_strokes.length === 0 ? null : (
-            <div className="sent-sketch" aria-hidden="true">
-              <ReplayCanvas strokes={record.canvas_strokes} />
-            </div>
+            // The sketch draws itself, and can be saved as a GIF or a
+            // video (spec SS1 §6.1).
+            <SketchReplay
+              day={view.day}
+              dateLine={names.long(view.day)}
+              strokes={record.canvas_strokes}
+            />
           )}
           {record.impressions.length === 0 ? null : (
             <div>

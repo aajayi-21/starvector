@@ -119,6 +119,61 @@ remaining risk.
   of the result image of spec BR1 §6.2.
 - The code is in `web/src/share/` and `web/src/ui/share-button.tsx`.
 
+### 6.1 The replay of a sketch
+
+*Note, 2026-12-06 (owner instruction and rulings).* The sent view
+shows the sketch as a replay, and the player can save the replay.
+
+- In `What you sent`, the strokes of the sketch show one after the
+  other, in the sequence of the record. The replay plays one time when
+  the view opens. The control `Replay` plays it again.
+- A reader who asks the browser for less movement gets the complete
+  sketch. The replay then starts from the control alone.
+- A stored stroke has no time, thus the pace is generated. The pen
+  moves at one speed along each stroke, with a short stop between two
+  strokes.
+- A point of the wire record can hold a time as its third number
+  (architecture §8). When each point of a sketch has a time, the
+  replay keeps the pace of the hand and shortens each long stop. No
+  client sends a time today. A spec of its own comes before a client
+  that sends one.
+- Two controls save the replay: `Save as GIF` and `Save as video`.
+  The device of the player makes the file. No `POST` and no new
+  server path is in it.
+- The file holds the sketch on its ground and nothing more. It holds
+  no score, no code, no word of the send, no username, and no target.
+  Thus I7 does not change.
+- The line of the file follows the rule of D7: the side multiplied by
+  3 and divided by 512. The sketch on the screen keeps 3 CSS px.
+- The strokes come from the record that the device kept at the send.
+  A device with no such record shows no replay.
+- The GIF encoder is the package `gifenc`. The page loads it at the
+  first save. The video comes from the recorder of the browser: an
+  MP4 where the browser can make one, a WebM where it cannot. A
+  browser with no recorder shows no video control.
+- The share sheet gets the file where the browser can share a file,
+  and each other browser saves it, as in §6.
+- The code is in `web/src/sketch/replay.ts`,
+  `web/src/sketch/replay-canvas.tsx`, `web/src/share/replay-export.ts`,
+  and `web/src/ui/sketch-replay.tsx`.
+
+The constants of the replay. They are cosmetic values. The owner
+accepted the values of the plan on 2026-12-06. The build added two
+more, and the table marks them.
+
+| Constant | Value |
+| --- | --- |
+| shortest full replay | 1.5 s: a shorter sketch plays more slowly |
+| longest full replay | 6 s: a longer sketch plays more quickly |
+| stop between two strokes | 150 ms. A recorded stop is cut to this |
+| pen speed of a generated replay | 1.5 sides of the canvas each second. A build value, not ruled |
+| shortest stroke | 80 ms, thus a dot is a step of the replay. A build value, not ruled |
+| frames of a saved file | 20 each second |
+| hold of the complete sketch in a saved file | 1.2 s |
+| side of the GIF | 540 pixels |
+| side of the video | 720 pixels |
+| color table of the GIF | the ground, and 16 steps from the ground to each line color |
+
 ## 7. The sends of the day
 
 ### 7.1 The path

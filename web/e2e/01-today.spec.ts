@@ -150,6 +150,50 @@ test("the daily flow: draw, label, send, lock", async ({ page }) => {
     await download.saveAs(`${process.env.SV_SHARE_OUT}/sketch.jpg`);
   }
 
+  // The sketch draws itself, and the replay saves as a GIF and as a
+  // video (spec SS1 §6.1). The files are made in the page.
+  await expect(
+    page.getByRole("button", { name: "Replay your sketch" }),
+  ).toBeVisible();
+  const [gifDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Save the replay as a GIF" }).click(),
+  ]);
+  expect(gifDownload.suggestedFilename()).toBe(
+    `starvector-replay-${dayView.day}.gif`,
+  );
+  const gif = await readFile((await gifDownload.path()) as string);
+  expect(gif.subarray(0, 6).toString("latin1")).toBe("GIF89a");
+  // The side of the GIF: 540 pixels, in the two size fields.
+  expect(gif.readUInt16LE(6)).toBe(540);
+  expect(gif.readUInt16LE(8)).toBe(540);
+  // More than one frame of a flat ground.
+  expect(gif.length).toBeGreaterThan(5_000);
+  await expect(page.getByText("Replay saved.")).toBeVisible();
+  if (process.env.SV_SHARE_OUT) {
+    await gifDownload.saveAs(`${process.env.SV_SHARE_OUT}/replay.gif`);
+  }
+
+  const [videoDownload] = await Promise.all([
+    page.waitForEvent("download", { timeout: 30_000 }),
+    page.getByRole("button", { name: "Save the replay as a video" }).click(),
+  ]);
+  expect(videoDownload.suggestedFilename()).toMatch(
+    new RegExp(`^starvector-replay-${dayView.day}\\.(mp4|webm)$`),
+  );
+  const video = await readFile((await videoDownload.path()) as string);
+  // An MP4 names its type in a `ftyp` box. A WebM starts with the
+  // EBML mark.
+  const isMp4 = video.subarray(4, 8).toString("latin1") === "ftyp";
+  const isWebm = video.readUInt32BE(0) === 0x1a45dfa3;
+  expect(isMp4 || isWebm).toBe(true);
+  expect(video.length).toBeGreaterThan(2_000);
+  if (process.env.SV_SHARE_OUT) {
+    await videoDownload.saveAs(
+      `${process.env.SV_SHARE_OUT}/${videoDownload.suggestedFilename()}`,
+    );
+  }
+
   // Server truth survives a reload, and home agrees.
   await page.reload();
   await expect(page.getByText("Sent. You're in for today")).toBeVisible();

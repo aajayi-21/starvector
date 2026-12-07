@@ -206,6 +206,10 @@ Decisions behind the table:
   for zero gained capability. The needed behavior is a small pure
   core (§9). `perfect-freehand` is pressure-stylized rendering
   the stored format cannot hold — not adopted.
+  *Note, 2026-12-06 (spec SS1 §6.1):* the app has the package
+  `gifenc`. It is an encoder of GIF bytes and not a canvas library:
+  it reads pixels and has no document model. The page loads it at
+  the first save of a replay.
 - **No `MSW`.** The typed client seam (§6) is the mock boundary.
   Unit tests inject the mock adapter, and end-to-end tests run
   against the live server on fake providers. A

@@ -618,6 +618,19 @@ button.day-calendar-day:hover {
 .sent-record h2 {
   font-size: 20px;
 }
+/* The controls of the replay, below the sketch: play it again, and
+   save it as a GIF or a video (spec SS1 §6.1). */
+.sent-replay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: -6px;
+}
+.sent-replay .btn {
+  gap: 6px;
+  font-size: 15px;
+}
 .sent-words {
   margin: 0;
   padding: 0;
@@ -839,6 +852,12 @@ button.day-calendar-day:hover {
   }
   .sent-record > div:not(.sent-sketch) {
     grid-column: 2;
+  }
+  /* The controls of the replay take the full row, below the sketch
+     and the words. */
+  .sent-record > div.sent-replay {
+    grid-column: 1 / -1;
+    margin-top: 4px;
   }
   .sent-steps {
     order: 4;
