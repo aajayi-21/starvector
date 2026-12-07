@@ -226,19 +226,9 @@ button.day-calendar-day:hover {
   margin-top: 4px;
   font-size: 15px;
 }
-/* The day after the send, in its own column. */
-.play-brief {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
 .play-brief-date {
   margin-top: 16px;
   font-weight: 600;
-}
-.play-brief-rule {
-  margin: 16px 0 10px;
 }
 /* On the line of the open view, the date takes no space over it. */
 .play-day-meta .play-brief-date {
@@ -563,21 +553,26 @@ button.day-calendar-day:hover {
   border-top: 1px solid var(--border);
 }
 
-/* — after the send — */
+/* — after the send: the message and its steps, and what was sent. No
+   switch of modes and no row of days is here (owner ruling
+   2026-12-06). — */
 .sent {
   display: grid;
-  grid-template-columns:
-    minmax(180px, 250px) minmax(0, 1.3fr)
-    minmax(0, 420px);
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 420px);
   column-gap: 48px;
   row-gap: 32px;
   padding-top: 28px;
 }
-.sent .play-brief {
-  padding-top: 6px;
+/* The code of the day, as one small line below the heading. */
+.sent-code {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
 }
-.sent .play-brief .day-stepper {
-  margin-bottom: 14px;
+.sent-code .day-code {
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: 0.16em;
 }
 .sent-main {
   display: flex;
@@ -608,6 +603,10 @@ button.day-calendar-day:hover {
   align-items: center;
   gap: 14px 30px;
   margin-top: 30px;
+}
+/* The count of sends, the last line: it opens the sketches of the day. */
+.sent-count {
+  margin-top: 18px;
 }
 .sent-record {
   display: flex;
@@ -798,23 +797,22 @@ button.day-calendar-day:hover {
   .instant-number {
     font-size: 52px;
   }
-  /* After the send: the heading, what was sent as one row, the steps,
-     and the ways on. The day's column gives way: the row names what
-     was sent. */
+  /* After the send: the heading, the code, what was sent as one row,
+     the steps, the ways on, and the count of sends. */
   .sent {
     display: flex;
     flex-direction: column;
     gap: 14px;
     padding-top: 16px;
   }
-  .sent .play-brief {
-    display: none;
-  }
   .sent-main {
     display: contents;
   }
   .sent-main > h1 {
     order: 1;
+  }
+  .sent-code {
+    order: 2;
   }
   .sent-lead {
     order: 2;
@@ -852,6 +850,10 @@ button.day-calendar-day:hover {
   .sent-next {
     order: 5;
     margin-top: 20px;
+  }
+  .sent-count {
+    order: 6;
+    margin-top: 8px;
   }
 }
 
