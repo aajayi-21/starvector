@@ -103,6 +103,16 @@ describe("the public page of an instant trial (spec IM1 §10)", () => {
     ).toBeDefined();
   });
 
+  it("says how often chance gives a result this high", async () => {
+    const { api, paths } = await played([SKETCH]);
+    renderAt(paths[0] ?? "", api);
+    const result = await screen.findByRole("region", { name: "Result" });
+    const line = result.querySelector(".chance-line");
+    expect(line?.textContent).toMatch(/scores? this high by chance\.$/);
+    // No hit mark and no cutoff words (rule I2).
+    expect(result.textContent).not.toMatch(/\bhit\b|success|correct/i);
+  });
+
   it("puts the trial in the record of its owner", async () => {
     const { api, paths } = await played([SKETCH, SKETCH, SKETCH]);
     renderAt(paths[1] ?? "", api);

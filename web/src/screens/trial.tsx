@@ -21,7 +21,7 @@ import type { PublicTrial } from "../api/types";
 import { friendlyMessage, isRefusal } from "../api/types";
 import { strokeWidthFor } from "../sketch/core";
 import { ChanceMeter } from "../ui/chance-meter";
-import { ordinal, percentBeaten } from "../ui/format";
+import { chanceLine, ordinal, percentBeaten } from "../ui/format";
 import { SketchThumb, THUMB_BOX } from "../ui/sketch-thumb";
 import { Credit } from "./reveal";
 
@@ -166,6 +166,9 @@ function TrialPage(props: { trial: PublicTrial }): React.JSX.Element {
           -closest match.
         </p>
         <ChanceMeter p={score.p} />
+        <p className="chance-line">
+          {chanceLine(score.target_rank, score.decoy_count + 1)}
+        </p>
         <RecordLine trial={trial} who={who} />
       </section>
 

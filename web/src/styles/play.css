@@ -959,6 +959,10 @@ button.day-calendar-day:hover {
   flex-direction: column;
   gap: 12px;
 }
+/* How often a result this high comes by chance (spec IM1 §5.5). */
+.chance-line {
+  margin: 0;
+}
 .trial-record {
   margin: 0;
   padding: 12px 0;

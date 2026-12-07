@@ -216,6 +216,18 @@ Rules of the result:
   to `rank` with `decoy_set`, as the close of a day does.
 - **No hit mark.** The answer holds the trial score and the counts. It
   holds no boolean and no cutoff (I2, `CLAUDE.md` §10).
+- **The chance sentence (owner ruling 2026-12-06).** The result screen
+  and the public trial page show one sentence below the result. It tells
+  how frequently a result this high comes with no information. With no
+  information each rank of the target has an equal chance, thus a result
+  this high or higher comes in `target_rank` of `N` trials. When
+  `N / target_rank` is 10 or more, the sentence is
+  `About 1 trial in K scores this high by chance.`, and `K` is the
+  integer part of `N / target_rank`. For each other result the sentence
+  gives tenths: `About 3 trials in 10 score this high by chance.` The
+  sentence is a function of the rank alone. It has no cutoff and no mark
+  (I2). The cause: a reader saw one high result of many trials as a
+  connection between the sketch and the photo (2026-12-05).
 - **The trial row.** The result record holds the trial row of spec S1
   with the scoring configuration hash. A second scoring configuration
   writes an adjacent row (spec SC1 rule 4).
