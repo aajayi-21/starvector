@@ -14,7 +14,24 @@ import { wireOf } from "./palette";
 export const ROUND_DECIMALS = 4;
 export const MIN_POINT_GAP_PX = 0.5;
 export const STROKE_WIDTH_PX = 3;
+/**
+ * The side of the canvas that the stroke width belongs to: the render
+ * that the scorer makes is 512 px with a line of 3 (spec S1 D4, and
+ * the `canvas_px` and `line_width_px` of the preparation).
+ */
+export const REFERENCE_CANVAS_PX = 512;
 export const SELECT_TOLERANCE_TOUCH_PX = 12;
+
+/**
+ * The line width of a sketch that is drawn again at a different size,
+ * in the units of `side`: the same share of the side that the scorer's
+ * render has. A share surface draws with this, so a sketch has one
+ * line weight wherever it leaves the app. The drawing canvas keeps
+ * STROKE_WIDTH_PX at each size.
+ */
+export function strokeWidthFor(side: number): number {
+  return (side * STROKE_WIDTH_PX) / REFERENCE_CANVAS_PX;
+}
 
 export function selectTolerance(strokeWidthPx: number): number {
   return Math.max(strokeWidthPx / 2 + 4, 8);

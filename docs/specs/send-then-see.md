@@ -336,6 +336,19 @@ The owner accepted each proposal with the plan of this phase.
   JPEG quality of 0.92 in `web/src/share/share.ts`. The sketch is as
   wide as the card, with a line of 6 pixels (`web/src/share/draw.ts`).
   The two cards share one frame and one last line.
+
+  *Note, 2026-12-06 — the line of a shared sketch (owner ruling).* The
+  line of 6 pixels is gone. Each share surface had a line width of its
+  own, and a shared sketch showed a thicker line than the canvas did.
+  One rule replaces those widths: the line width is the side of the
+  sketch multiplied by 3 and divided by 512. These are the line and
+  the canvas of the scorer's render (spec S1 D4), thus a shared sketch
+  shows the line that the scorer gets.
+
+  The function is `strokeWidthFor` in `web/src/sketch/core.ts`. The
+  rule applies to this image, to the result image, and to the public
+  trial page of spec IM1 §10. The canvas and the panels of the app
+  keep 3 CSS px.
 - **D8 — the word `profile`.** The prose says `player page`. The code
   paths of §8 keep the word.
 - **D9 — architecture §22.** One dated note, §11.
