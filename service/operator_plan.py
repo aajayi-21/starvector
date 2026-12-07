@@ -173,6 +173,12 @@ COMMANDS: tuple[Command, ...] = (
     _module("public"),
     _module("rollup assemble"),
     _module("pool-keys make"),
+    # Spec IB1 decision D8: the analysis table. It reads the store and
+    # writes below data/image-bias/ alone.
+    _module("analysis image-bias"),
+    # Spec IA1 decision D7: the audit of the settled instant trials. It
+    # reads the store and writes no file.
+    _module("analysis instant-audit"),
 )
 
 # The commands of spec OC1 section 3.4. Each one names the module with
@@ -187,6 +193,8 @@ MODULE_COMMANDS: Mapping[tuple[str, ...], tuple[str, tuple[str, ...]]] = \
         ("public",): ("service.public", ()),
         ("rollup", "assemble"): ("service.rollup", ("assemble",)),
         ("pool-keys", "make"): ("service.pool_keys", ("make",)),
+        ("analysis", "image-bias"): ("service.image_bias", ()),
+        ("analysis", "instant-audit"): ("service.instant_audit", ()),
     })
 
 # The paths of the server with an operator prefix and no command, each
