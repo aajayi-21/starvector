@@ -25,6 +25,11 @@ IMPORT_ALLOWED = {
     # The operator command gives its arguments to the shell (spec OC1
     # section 3.4, decision D8 of spec IB1).
     "service/operator_cli.py",
+    # The instant audit uses the wiring with no network of spec IB1
+    # section 5 (cache_only_providers) and the names of the provider
+    # keys. It does not read the table or its directory (spec IA1
+    # section 11, open ruling O4).
+    "service/instant_audit.py",
 }
 
 # The modules that can hold the name of the command or of its output

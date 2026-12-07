@@ -136,7 +136,7 @@ first, then by the owner. The table has no mark for an owner.
 with or with no type before it.
 
 - One row for each settled trial of that owner, in the sequence of the
-  sends: the time of the send, the trial code, the trial score, the count
+  chain of the sends (spec IM1 §11): the time of the send, the trial code, the trial score, the count
   of strokes, and the count of impressions.
 - Then the count, the mean, and the distance of §3.1.
 - Then the count of sends of that owner that have no result.
@@ -198,7 +198,7 @@ in the provider cache, because the server gave that sketch a score.
 A vector that is not in the cache raises `ProviderCacheMiss`. The command
 records the trial and goes to the subsequent trial. After the last trial,
 if one or more trials had a miss, the command prints each such trial on the
-error stream, prints no row of the section, and stops with the status 1. It
+error stream, prints no line of the audit, and stops with the status 1. It
 has no flag that skips a trial. Open ruling O9 of spec IB1 is the remedy,
 and this spec builds none.
 
@@ -244,8 +244,9 @@ sudo nice sv analysis instant-audit --owner <name>
 sudo nice sv analysis instant-audit --like <trial code>
 ```
 
-A refusal goes to the error stream, and the status is then 1. A store with
-no settled instant trial is not a refusal: the summary prints the count 0.
+A refusal goes to the error stream, and the status is then 1. The command
+then prints no line of the audit. A store with no settled instant trial is
+not a refusal: the summary prints the count 0.
 
 ## 8. Testing
 
@@ -271,14 +272,17 @@ The command (`tests/service/test_instant_audit.py`):
 - `--owner` gives each settled trial of the owner, a claimed guest also.
 - `--like` sorts by the similarity, does not read a send with no sketch,
   and does not put the named trial in the mean.
-- A miss gives the status 1 and no row.
+- A miss gives the status 1 and no line of the audit.
 - A run with no `--like` wires no provider.
 
-The fence (`tests/unit/test_image_bias_isolation.py`):
+The fence (`tests/unit/test_instant_audit_isolation.py`):
 
 - No module of `core/`, `pipeline/`, `pool/`, `providers/`, `validation/`,
   or `tools/` imports the two new modules.
 - In `service/`, the operator command alone imports the shell.
+- The two modules import no module of the fit side.
+- The fence of spec IB1 permits the shell to import
+  `service/image_bias.py` (O4).
 
 ## 9. Build items
 
@@ -344,3 +348,9 @@ One more ruling is open.
 - **The half of the sketches with the most strokes,** a line of the first
   script, is not in the command. The rank correlation of §3.4 gives the
   same answer with no split.
+- **A refusal prints no line of the audit.** The command makes each line
+  before it prints the first one. The draft printed the summary and then
+  stopped in the `--like` section.
+- **The fence** is a test file of its own,
+  `tests/unit/test_instant_audit_isolation.py`. It also holds that the two
+  modules import no module of the fit side.
