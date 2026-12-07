@@ -37,6 +37,8 @@ SPEC_PATHS = {
     ("pool-keys", "make"),
     # Spec IB1 decision D8.
     ("analysis", "image-bias"),
+    # Spec IA1 decision D7.
+    ("analysis", "instant-audit"),
 }
 
 # The facts that give each `yes` command its question.
@@ -164,6 +166,11 @@ def test_the_module_arguments_keep_the_words_of_the_operator() -> None:
         ["--from", "2026-11-21"]) == (
         "service.image_bias",
         ["--service-config", "c.json", "--from", "2026-11-21"])
+    assert plan.module_argv(
+        plan.command_for(("analysis", "instant-audit")), "c.json",
+        ["--owner", "ana"]) == (
+        "service.instant_audit",
+        ["--service-config", "c.json", "--owner", "ana"])
     with pytest.raises(plan.Refusal):
         plan.module_argv(plan.command_for(("days",)), "c.json", [])
 

@@ -151,6 +151,8 @@ their arguments to the `main` of the module, with no change. `--json`
 refuses on these commands, because the module prints text.
 `sv analysis image-bias` is one more such command: it gives its
 arguments to `service.image_bias` (spec IB1 decision D8).
+`sv analysis instant-audit` gives its arguments to
+`service.instant_audit` (spec IA1 decision D7).
 
 ### 3.5 Console path with no command
 

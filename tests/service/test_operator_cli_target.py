@@ -53,6 +53,7 @@ SAMPLES = {
     ("db", "export"): ["--out", "o"], ("public",): ["withheld"],
     ("rollup", "assemble"): [], ("pool-keys", "make"): [],
     ("analysis", "image-bias"): ["--from", FIRST_DAY],
+    ("analysis", "instant-audit"): ["--owner", "ade"],
 }
 
 
@@ -348,6 +349,8 @@ def test_quarantine_wants_a_day_that_a_close_holds(tmp_path, monkeypatch,
     (("pool-keys", "make"), "service.pool_keys", ["make"]),
     (("analysis", "image-bias", "--from", FIRST_DAY, "--to", OPEN_DAY),
      "service.image_bias", ["--from", FIRST_DAY, "--to", OPEN_DAY]),
+    (("analysis", "instant-audit", "--like", "ZP9Q05", "--nearest", "5"),
+     "service.instant_audit", ["--like", "ZP9Q05", "--nearest", "5"]),
 ])
 def test_a_module_command_gets_the_arguments_with_no_change(
         tmp_path, monkeypatch, capsys, words, module, expected) -> None:
