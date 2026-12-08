@@ -34,6 +34,7 @@ import type {
   InstantOpen,
   InstantReceipt,
   InstantTrial,
+  InstantTrialsPage,
   InstantView,
   LeaderboardRow,
   LeaderboardView,
@@ -392,6 +393,13 @@ export interface MockOptions {
    * The default is 1. The mock reads no clock for it.
    */
   instantPendingReads?: number;
+  /**
+   * The instant trials that the first player sent before this visit
+   * (spec IM1 §24, ruling of 2026-12-07): each on an earlier date, with
+   * a small sketch, and the newest of them waits for its photo. The
+   * default is 0.
+   */
+  instantHistory?: number;
 }
 
 /** The identifier of the mock guest. */
@@ -400,6 +408,8 @@ export const MOCK_GUEST = "guest-0123456789abcdef";
 /** The day caps of spec IM1 ruling 5. */
 const MOCK_GUEST_CAP = 5;
 const MOCK_ACCOUNT_CAP = 20;
+/** Small, so a history of some dozens of trials has a second page. */
+const MOCK_TRIALS_PAGE = 12;
 
 interface MockTrial {
   date: string;
@@ -413,6 +423,8 @@ interface MockTrial {
   position: number;
   /** The reads of the trial after its send. */
   reads: number;
+  /** True: the trial waits for its photo for the full visit. */
+  held?: boolean;
 }
 
 /**
@@ -761,7 +773,60 @@ export function makeMockApi(options: MockOptions = {}): Api {
   }
 
   function instantSettled(trial: MockTrial): boolean {
-    return trial.received_at !== null && trial.reads >= pendingReads;
+    return (
+      trial.held !== true &&
+      trial.received_at !== null &&
+      trial.reads >= pendingReads
+    );
+  }
+
+  // The trials of before this visit: the oldest first, as the chain
+  // has them. Each is on an earlier date, so the allowance of today
+  // does not count it. One has words and no sketch.
+  const historyCount = Math.max(0, Math.floor(options.instantHistory ?? 0));
+  for (let index = 0; index < historyCount; index += 1) {
+    const date = shiftDay(today, -Math.ceil((historyCount - index) * 0.75));
+    const minutes = 600 + index * 7;
+    const clock = `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+    instantTrials.push({
+      date,
+      trial_id: seededHex(`instant-history:${index}`, 32),
+      trial_code: seededCode(`instant-history-code:${index}`),
+      started_at: `${date}T${clock}:00+00:00`,
+      owner: player,
+      record: {
+        impressions: ["a tall shape"],
+        canvas_strokes:
+          index === 3 ? [] : seededSketch(`instant-history:${index}`),
+        groups: [],
+        relations: [],
+        pasted_text: null,
+      },
+      received_at: `${date}T${clock}:40+00:00`,
+      pulse_time: 0,
+      position: index,
+      reads: pendingReads,
+      held: index === historyCount - 1,
+    });
+  }
+  sentCount = historyCount;
+
+  /** The record of an owner, from the trials with a send. */
+  function instantRecord(
+    sent: ReadonlyArray<MockTrial>,
+  ): InstantView["record"] {
+    const scores = sent
+      .filter(instantSettled)
+      .map((row) => trialFor(`instant:${row.trial_id}`));
+    return {
+      sent: sent.length,
+      settled: scores.length,
+      mean_p:
+        scores.length === 0
+          ? null
+          : round4(scores.reduce((sum, row) => sum + row.p, 0) / scores.length),
+      hit_number: scores.length === 0 ? null : 1,
+    };
   }
 
   function instantNeedsAgreement(kind: "account" | "guest"): boolean {
@@ -1118,16 +1183,16 @@ export function makeMockApi(options: MockOptions = {}): Api {
       }
       const mine = instantTrials.filter((row) => row.owner === caller.owner);
       const sent = mine.filter((row) => row.received_at !== null);
-      const settled = sent.filter(instantSettled);
-      const scores = settled.map((row) => trialFor(`instant:${row.trial_id}`));
+      // The allowance counts the sends of today alone.
+      const sentToday = sent.filter((row) => row.date === today).length;
       const cap = caller.kind === "guest" ? MOCK_GUEST_CAP : MOCK_ACCOUNT_CAP;
       const open = mine.find((row) => row.received_at === null);
       return Promise.resolve({
         kind: caller.kind,
         owner: caller.owner,
         day_cap: cap,
-        sent_today: sent.length,
-        left_today: Math.max(0, cap - sent.length),
+        sent_today: sentToday,
+        left_today: Math.max(0, cap - sentToday),
         open:
           open === undefined
             ? null
@@ -1137,19 +1202,11 @@ export function makeMockApi(options: MockOptions = {}): Api {
                 trial_code: open.trial_code,
                 started_at: open.started_at,
               },
-        record: {
-          sent: sent.length,
-          settled: settled.length,
-          mean_p:
-            scores.length === 0
-              ? null
-              : round4(
-                  scores.reduce((sum, row) => sum + row.p, 0) / scores.length,
-                ),
-          hit_number: scores.length === 0 ? null : 1,
-        },
+        record: instantRecord(sent),
+        // The last trials: one page, as the server gives (spec SS1 D2).
         trials: [...sent]
           .sort((a, b) => b.position - a.position)
+          .slice(0, 24)
           .map((row) => ({
             date: row.date,
             trial_id: row.trial_id,
@@ -1176,7 +1233,8 @@ export function makeMockApi(options: MockOptions = {}): Api {
       const mine = instantTrials.filter((row) => row.owner === caller.owner);
       const held = mine.find((row) => row.received_at === null);
       const cap = caller.kind === "guest" ? MOCK_GUEST_CAP : MOCK_ACCOUNT_CAP;
-      if (held === undefined && mine.length >= cap) {
+      const madeToday = mine.filter((row) => row.date === today).length;
+      if (held === undefined && madeToday >= cap) {
         return refused(429, "instant-limit");
       }
       const trial: MockTrial = held ?? {
@@ -1245,6 +1303,52 @@ export function makeMockApi(options: MockOptions = {}): Api {
         commitment: seededHex(`instant-commitment:${trial.trial_id}`, 64),
         chain_position: trial.position,
         chain_link: seededHex(`instant-chain:${trial.position}`, 64),
+      });
+    },
+    getInstantTrials(before?: number): Promise<InstantTrialsPage> {
+      if (instantMode === "off") {
+        return Promise.reject(new ApiError(404, undefined, "not found"));
+      }
+      // An account alone: a guest gets the constant 401.
+      if (!signedIn) {
+        return Promise.reject(new ApiError(401, undefined, "unauthorized"));
+      }
+      // The oldest first, as the chain has them.
+      const sent = instantTrials
+        .filter((row) => row.owner === player && row.received_at !== null)
+        .sort((a, b) => a.position - b.position);
+      const start = before ?? sent.length;
+      if (!Number.isInteger(start) || start < 0 || start > sent.length) {
+        return Promise.reject(new ApiError(400, "bad-cursor"));
+      }
+      const from = Math.max(0, start - MOCK_TRIALS_PAGE);
+      return Promise.resolve({
+        total: sent.length,
+        next_before: from > 0 ? from : null,
+        record: instantRecord(sent),
+        // The newest trial comes first.
+        trials: sent
+          .slice(from, start)
+          .reverse()
+          .map((row) => {
+            const settled = instantSettled(row);
+            const trial = settled ? trialFor(`instant:${row.trial_id}`) : null;
+            return {
+              date: row.date,
+              trial_id: row.trial_id,
+              trial_code: row.trial_code,
+              received_at: row.received_at,
+              status: settled ? ("settled" as const) : ("pending" as const),
+              p: trial === null ? null : trial.p,
+              trial,
+              // The points and the color alone (spec SS1 §5).
+              strokes: (row.record?.canvas_strokes ?? []).map((stroke) =>
+                stroke.color === undefined
+                  ? { points: stroke.points }
+                  : { points: stroke.points, color: stroke.color },
+              ),
+            };
+          }),
       });
     },
     getInstantTrial(date: string, trialId: string): Promise<InstantTrial> {

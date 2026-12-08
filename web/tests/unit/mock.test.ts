@@ -181,12 +181,70 @@ describe("the full-mock day flow", () => {
     expect(view.owner).toBe("opal");
     expect(view.record.sent).toBe(1);
     expect(view.left_today).toBe(19);
+    // The account reads the trial of its guest, with its sketch.
+    const listed = await api.getInstantTrials();
+    expect(listed.total).toBe(1);
+    expect(listed.trials[0]?.trial_id).toBe(open.trial_id);
   });
 
   it("has no instant trial with the switch off", async () => {
     const api = makeMockApi({ today: TODAY, instant: "off" });
     await expect(api.getInstant()).rejects.toMatchObject({ status: 404 });
+    await expect(api.getInstantTrials()).rejects.toMatchObject({ status: 404 });
     expect((await api.getAbout()).instant).toBe("off");
+  });
+
+  it("gives the instant trials of an account page by page, the newest first", async () => {
+    const api = makeMockApi({ today: TODAY, instantHistory: 30 });
+    const walked: string[] = [];
+    let cursor: number | undefined;
+    let pages = 0;
+    for (;;) {
+      const page = await api.getInstantTrials(cursor);
+      pages += 1;
+      expect(page.total).toBe(30);
+      expect(page.record).toMatchObject({ sent: 30, settled: 29 });
+      for (const row of page.trials) {
+        walked.push(row.trial_id);
+        // A sketch is the points and the color alone (spec SS1 §5).
+        for (const stroke of row.strokes) {
+          expect(Object.keys(stroke).sort().join()).toMatch(
+            /^(color,)?points$/,
+          );
+        }
+        // A trial that waits has no number; a settled one has its own.
+        if (row.status === "pending") {
+          expect(row.p).toBeNull();
+          expect(row.trial).toBeNull();
+        } else {
+          expect(row.trial?.p).toBe(row.p);
+        }
+      }
+      if (page.next_before === null) {
+        break;
+      }
+      cursor = page.next_before;
+    }
+    expect(pages).toBe(3);
+    expect(new Set(walked).size).toBe(30);
+    // The newest trial waits for its photo, and each is on an earlier date.
+    const first = await api.getInstantTrials();
+    expect(first.trials[0]?.status).toBe("pending");
+    expect(first.trials.every((row) => row.date < TODAY)).toBe(true);
+    const times = first.trials.map((row) => Date.parse(row.received_at ?? ""));
+    expect([...times].sort((a, b) => b - a)).toEqual(times);
+    // The trials of earlier dates take nothing of the allowance of today.
+    expect((await api.getInstant()).left_today).toBe(20);
+    await expect(api.getInstantTrials(31)).rejects.toMatchObject({
+      status: 400,
+      refusalCause: "bad-cursor",
+    });
+  });
+
+  it("gives a guest no page of instant trials", async () => {
+    const api = makeMockApi({ today: TODAY, signedIn: false, guest: true });
+    expect((await api.getInstant()).kind).toBe("guest");
+    await expect(api.getInstantTrials()).rejects.toMatchObject({ status: 401 });
   });
 
   it("serves a deterministic stored submission for played days", async () => {

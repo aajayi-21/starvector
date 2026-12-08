@@ -343,6 +343,13 @@ control. It makes one PNG of that result, 1080 by 1350 pixels, on the
 device of the player. The browser's share sheet gets the file where
 the browser can share a file, and each other browser saves it.
 
+*Note, 2026-12-07 — instant trials in Your results (owner ruling).*
+**Your results** also shows the settled instant trials of an account,
+in the sky, in the chart, and in the results table. A filter at the top
+right of the sky sets the mode and the dates. The numbers of the screen
+read the days alone. Spec IM1 §24 has the ruling, the path, and the
+rules (`docs/specs/instant-mode.md`).
+
 - The image holds what the Results screen shows the player: the day
   and its code, the share of the other photos beaten with the 50%
   guessing mark, the rank of the hidden photo, the username, and the

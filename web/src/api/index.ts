@@ -24,6 +24,9 @@ export function makeApi(): Api {
       today,
       closesAtUtc: MOCK_CLOSES_AT_UTC,
       serveClose: true,
+      // The preview has instant trials of earlier dates, so Your
+      // results shows the two modes in one sky.
+      instantHistory: 26,
     }),
     mode,
   );

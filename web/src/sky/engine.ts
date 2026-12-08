@@ -10,7 +10,13 @@
  * The nodes it moves are marked in the tree: `data-sky="…"` names a
  * part, `data-sky-star` a day's star (with the words that stand over
  * it in `data-hover`), and `data-sky-fig` a day's drawing with the
- * place of its star in `data-ax` and `data-ay`.
+ * place of its star in `data-ax` and `data-ay`. A "day" here is one
+ * result of the sky: a day of the daily challenge or an instant trial
+ * (sky/results.ts). The engine reads the result alone and does not
+ * know the mode.
+ *
+ * The part `data-sky="filter"` holds controls of its own. No drawing
+ * stands under it, and a pointer or a key in it is not for the sky.
  *
  * Positions in the sky are no data: a drawing may drift. The size of a
  * drawing, and each place on the chart, are data and hold still.
@@ -38,6 +44,15 @@ export interface SkyDay {
 export interface SkyHandlers {
   /** A day was chosen, or the chosen day was let go (null). */
   onPick(index: number | null): void;
+}
+
+export interface SkyOptions {
+  /**
+   * The index of the day that the best label of the chart stands at,
+   * or -1 for no such day. With no value, it is the day with the best
+   * result.
+   */
+  best?: number;
 }
 
 export interface Sky {
@@ -71,6 +86,7 @@ export function createSky(
   days: ReadonlyArray<SkyDay>,
   seed: number,
   handlers: SkyHandlers,
+  options: SkyOptions = {},
 ): Sky {
   const space = stage.parentElement ?? stage;
   const part = <T extends Element>(name: string): T | null =>
@@ -87,6 +103,7 @@ export function createSky(
   const capSky = part<HTMLElement>("cap-sky");
   const capChart = part<HTMLElement>("cap-chart");
   const cue = part<HTMLElement>("cue");
+  const filter = part<HTMLElement>("filter");
   const stars = Array.from(
     stage.querySelectorAll<HTMLElement>("[data-sky-star]"),
   );
@@ -165,26 +182,41 @@ export function createSky(
       field.width = Math.round(width * dpr);
       field.height = Math.round(height * dpr);
     }
-    // The title's corner and the hint at the foot stay clear.
+    // The title's corner and the hint at the foot stay clear, and so
+    // does the corner of the filter. On a phone the title's band has
+    // the filter in it.
+    const keepOut: SkyRect[] = [
+      {
+        left: 0,
+        top: 0,
+        right: narrow ? width : gutter + 640,
+        bottom: narrow ? 150 : 176,
+      },
+      {
+        left: narrow ? 0 : width / 2 - 210,
+        right: narrow ? width : width / 2 + 210,
+        top: height - 88,
+        bottom: height,
+      },
+    ];
+    if (filter !== null && !narrow) {
+      const sky = stage.getBoundingClientRect();
+      const box = filter.getBoundingClientRect();
+      if (box.width > 0 && box.height > 0) {
+        keepOut.push({
+          left: box.left - sky.left - 24,
+          top: 0,
+          right: width,
+          bottom: box.bottom - sky.top + 24,
+        });
+      }
+    }
     const bounds: SkyBounds = {
       left: gutter + 4,
       right: width - gutter - 4,
       top: 14,
       bottom: height - 14,
-      keepOut: [
-        {
-          left: 0,
-          top: 0,
-          right: narrow ? width : gutter + 640,
-          bottom: narrow ? 150 : 176,
-        },
-        {
-          left: narrow ? 0 : width / 2 - 210,
-          right: narrow ? width : width / 2 + 210,
-          top: height - 88,
-          bottom: height,
-        },
-      ],
+      keepOut,
     };
     const sky = scatter(
       days.map((day) => day.p),
@@ -265,7 +297,8 @@ export function createSky(
       y: chart.bottom + 26,
     });
     set(part("date-last"), { x: chart.right, y: chart.bottom + 26 });
-    if (count > 0) {
+    best = options.best ?? best;
+    if (count > 0 && best >= 0 && best < count) {
       // The date of the best star sits before it, or after it when the
       // star is near the left edge.
       const before = (chartX[best] as number) > chart.left + 120;
@@ -645,7 +678,7 @@ export function createSky(
     );
     if (event.pointerType !== "touch") {
       const onWords = (event.target as Element | null)?.closest(
-        '[data-sky="plate"]',
+        '[data-sky="plate"], [data-sky="filter"]',
       );
       mouse = onWords ? null : { x: event.clientX, y: event.clientY };
       setHover(mouse === null ? -1 : nearest(mouse.x, mouse.y, REACH_MOUSE));
@@ -666,7 +699,7 @@ export function createSky(
       handlers.onPick(Number(star.dataset.index));
       return;
     }
-    if (target?.closest('[data-sky="plate"]')) {
+    if (target?.closest('[data-sky="plate"], [data-sky="filter"]')) {
       return;
     }
     const index = nearest(event.clientX, event.clientY, REACH_TOUCH);
@@ -682,6 +715,11 @@ export function createSky(
   };
   const onBlur = (): void => setHover(-1);
   const onKey = (event: KeyboardEvent): void => {
+    // A key in the filter is for the filter: Escape closes its
+    // calendar, and an arrow moves in it.
+    if (document.activeElement?.closest('[data-sky="filter"]')) {
+      return;
+    }
     if (event.key === "Escape" && picked >= 0) {
       handlers.onPick(null);
       return;

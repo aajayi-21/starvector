@@ -117,6 +117,7 @@ def test_instant_off_gives_the_constant_404(tmp_path, monkeypatch) -> None:
                                      day_cap=None)
     assert app.state.instant is None
     for method, path in [("get", "/api/instant"),
+                         ("get", "/api/instant/trials"),
                          ("post", "/api/instant/start"),
                          ("get", "/api/instant/head"),
                          ("get", "/api/instant/2026-11-23/" + "0" * 32),
@@ -562,12 +563,21 @@ def test_each_answer_is_the_same_for_two_targets_of_the_open_day(
         found.append(sorted(receipt))
         found.append(client.get(
             f"/api/instant/{trial['date']}/{trial['trial_id']}").content)
+        # The trials of the account, with the pending trial in them. The
+        # identifier and the code of a trial are random values.
+        listed = client.get("/api/instant/trials").json()
+        for row in listed["trials"]:
+            assert row.pop("trial_id") == trial["trial_id"]
+            assert row.pop("trial_code") == trial["trial_code"]
+        found.append(listed)
         bodies.append(found)
     assert bodies[0][0] == bodies[1][0]
     assert bodies[0][1] == bodies[1][1]
     assert bodies[0][2:4] == bodies[1][2:4]
     # The pending body is a function of the send time alone.
     assert bodies[0][4] == bodies[1][4]
+    assert bodies[0][5] == bodies[1][5]
+    assert bodies[0][5]["trials"][0]["trial"] is None
 
 
 def test_the_stored_row_is_the_row_of_a_second_scoring(
@@ -636,6 +646,7 @@ def test_a_caller_with_no_session_gets_the_constant_401(
     nobody = _as(app, None)
     before = _snapshot(fixture["store"])
     for method, path in [("get", "/api/instant"),
+                         ("get", "/api/instant/trials"),
                          ("post", "/api/instant/start"),
                          ("get", "/api/instant/2026-11-23/" + "0" * 32),
                          ("post", "/api/instant/2026-11-23/" + "0" * 32
@@ -666,6 +677,143 @@ def test_a_trial_is_for_its_owner_alone(tmp_path, monkeypatch) -> None:
     assert view["record"]["sent"] == 0 and view["left_today"] == 20
     assert view["owner"] == "bru" and view["kind"] == "account"
     assert view["trials"] == []
+
+
+TRIALS = "/api/instant/trials"
+ROW_NAMES = {"date", "trial_id", "trial_code", "received_at", "status", "p",
+             "trial", "strokes"}
+
+
+def test_the_trials_of_an_account_have_the_result_and_the_sketch(
+        tmp_path, monkeypatch) -> None:
+    """Spec IM1 section 24, ruling of 2026-12-07."""
+    fixture, client, app, _ = _world(tmp_path, monkeypatch)
+    empty = client.get(TRIALS)
+    assert empty.status_code == 200
+    assert empty.headers["cache-control"] == "private, no-store"
+    assert empty.json() == {
+        "total": 0, "next_before": None, "trials": [],
+        "record": {"sent": 0, "settled": 0, "mean_p": None,
+                   "hit_number": None}}
+    trial, result = _played(client, app)
+    before = _snapshot(fixture["store"])
+    answer = client.get(TRIALS)
+    body = answer.json()
+    assert set(body) == {"total", "next_before", "record", "trials"}
+    assert body["total"] == 1 and body["next_before"] is None
+    assert body["record"] == client.get("/api/instant").json()["record"]
+    [row] = body["trials"]
+    assert set(row) == ROW_NAMES
+    # The first six values are the row of the instant screen.
+    [short] = client.get("/api/instant").json()["trials"]
+    assert {name: row[name] for name in short} == short
+    assert (row["date"], row["trial_id"]) == (trial["date"],
+                                              trial["trial_id"])
+    assert row["status"] == "settled"
+    # The numbers are the numbers of the path of the one trial.
+    assert row["trial"] == result["trial"]
+    assert row["p"] == result["trial"]["p"]
+    # The sketch holds the points alone (spec SS1 section 5).
+    assert row["strokes"] == [
+        {"points": stroke["points"]}
+        for stroke in mixed_wire_record()["canvas_strokes"]]
+    for text in ("tall vertical", "cold and exposed", "tower", "sea",
+                 "left-of", "group_id", "g1", "impressions"):
+        assert text not in answer.text, text
+    # No target, no pick, and no hit mark (rules I1 and I2).
+    assert result["target_id"] not in answer.text
+    assert "target_id" not in answer.text and "nonce" not in answer.text
+    # The read writes nothing.
+    assert _snapshot(fixture["store"]) == before
+
+
+def test_the_trials_of_an_account_come_page_by_page(
+        tmp_path, monkeypatch) -> None:
+    _, client, app, _ = _world(tmp_path, monkeypatch)
+    played = [_played(client, app)[0]["trial_id"] for _ in range(5)]
+    monkeypatch.setattr(limits, "PAGE_ENTRY_CAP", 2)
+    walked: list[str] = []
+    sizes: list[int] = []
+    cursor = None
+    for _ in range(5):
+        path = TRIALS if cursor is None else f"{TRIALS}?before={cursor}"
+        body = client.get(path).json()
+        assert body["total"] == 5 and body["record"]["sent"] == 5
+        walked += [row["trial_id"] for row in body["trials"]]
+        sizes.append(len(body["trials"]))
+        cursor = body["next_before"]
+        if cursor is None:
+            break
+    # The newest trial is first, and the walk has each trial one time.
+    assert sizes == [2, 2, 1]
+    assert walked == list(reversed(played))
+    # The cap of the points holds a page too: each sketch has 10 points.
+    monkeypatch.setattr(limits, "PAGE_ENTRY_CAP", 24)
+    monkeypatch.setattr(limits, "POINT_CAP", 25)
+    body = client.get(TRIALS).json()
+    assert len(body["trials"]) == 2 and body["next_before"] == 3
+    # One sketch above the cap is alone in its page.
+    monkeypatch.setattr(limits, "POINT_CAP", 5)
+    body = client.get(TRIALS).json()
+    assert len(body["trials"]) == 1 and body["next_before"] == 4
+    assert client.get(f"{TRIALS}?before=0").json()["trials"] == []
+
+
+@pytest.mark.parametrize("cursor", ["abc", "-1", "2", "1.0", "\u0661", ""])
+def test_a_bad_cursor_of_the_trials_is_refused(tmp_path, monkeypatch,
+                                               cursor: str) -> None:
+    _, client, app, _ = _world(tmp_path, monkeypatch)
+    _played(client, app)
+    refused = client.get(TRIALS, params={"before": cursor})
+    assert refused.status_code == 400
+    assert refused.content == b'{"cause":"bad-cursor"}'
+
+
+def test_a_pending_trial_of_the_trials_has_no_result(
+        tmp_path, monkeypatch) -> None:
+    """Rules I1 and I7: before the pulse the row is a function of the
+    send alone, and the path reads no result file."""
+    source = HeldBeacon()
+    _, client, app, _ = _world(tmp_path, monkeypatch, source=source,
+                               offset=lambda: 0.0)
+    trial = _start(client)
+    assert _send(client, trial).status_code == 200
+    assert app.state.instant.tick() == 0
+
+    def no_read(*_arguments, **_named):
+        raise AssertionError("a result file read for a pending trial")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(instant_store, "read_result_or_none", no_read)
+        body = client.get(TRIALS).json()
+    [row] = body["trials"]
+    assert set(row) == ROW_NAMES
+    assert row["status"] == "pending"
+    assert row["p"] is None and row["trial"] is None
+    assert len(row["strokes"]) == 2
+    assert body["record"]["sent"] == 1 and body["record"]["settled"] == 0
+    source.given = True
+    assert app.state.instant.tick() == 1
+    [row] = client.get(TRIALS).json()["trials"]
+    assert row["status"] == "settled" and row["trial"]["p"] == row["p"]
+
+
+def test_the_trials_are_for_their_account_alone(tmp_path,
+                                                monkeypatch) -> None:
+    _, app = _players_world(tmp_path, monkeypatch)
+    ade, bru = _as(app, "ade"), _as(app, "bru")
+    first = _start(ade)
+    assert _send(ade, first).status_code == 200
+    other = _start(bru)
+    assert _send(bru, other).status_code == 200
+    assert app.state.instant.tick() == 2
+    for client, trial in ((ade, first), (bru, other)):
+        body = client.get(TRIALS).json()
+        assert body["total"] == 1 and body["record"]["sent"] == 1
+        assert [row["trial_id"] for row in body["trials"]] \
+            == [trial["trial_id"]]
+    # The cursor counts the trials of the caller, not the chain.
+    assert ade.get(f"{TRIALS}?before=2").status_code == 400
 
 
 def test_the_cap_of_all_owners_refuses_a_send_of_an_open_trial(
