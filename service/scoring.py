@@ -19,7 +19,8 @@ from core.types import MatchRow, ScoringContext, TargetId, TrialScore
 from pipeline.commonness import (commonness_config_hash,
                                  ensure_commonness_tables)
 from pipeline.config import (ScoringConfig, element_config, fusion_weights,
-                             intake_gates, outline_config, placement_config,
+                             intake_gates, load_scoring_config,
+                             outline_config, placement_config,
                              scoring_config_hash)
 from pipeline.context import build_scoring_context, load_pool_index
 from pipeline.score import Encoders, encode_submission, score_trial
@@ -133,6 +134,20 @@ def wire_for_close(config: ScoringConfig, config_path: str,
     encoders = harness.wire_encoders(config, data_root, providers)
     wired = _wire(config, config_path, data_root, encoders, providers)
     return wired._replace(store_channel_scores=config.report.channel_scores)
+
+
+def config_scoring_hash(config_path: str,
+                        providers: Mapping[str, object] | None = None) -> str:
+    """The scoring hash of the config at config_path, with no wiring.
+
+    It reads the config file and the slot hashes alone, not the pool,
+    thus a page can know the active configuration (spec CC1 O6) with no
+    cost. The value is the scoring_hash that wire_for_close gives for
+    the same file and the same providers.
+    """
+    config = load_scoring_config(Path(config_path))
+    return scoring_config_hash(
+        config, harness.scoring_provider_hashes(config, providers))
 
 
 def score_stored_submission(record: JsonValue, target_id: TargetId,

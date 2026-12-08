@@ -389,6 +389,54 @@ def rescore_compare(root: Path,
     return counts
 
 
+def rescore_instant(root: Path, data_root: Path,
+                    wired: scoring.WiredScoring) -> dict[str, int]:
+    """Score each settled instant send with one configuration (spec CC1 O6).
+
+    A send of the configuration of wired is compared with its stored
+    row, as rescore_compare does, and a different row raises. A send of
+    a different configuration gets the adjacent row of wired below the
+    data root (active_rows.write_instant_row): the stored send and its
+    stored target give it, and no stored file changes. A second run
+    writes nothing and checks each row that is there.
+    """
+    from service import active_rows
+
+    counts = {"compared": 0, "equal": 0, "written": 0, "present": 0}
+    for date in instant_store.list_dates(root):
+        for trial_id in instant_store.list_trials(root, date):
+            send = instant_store.read_send_or_none(root, date, trial_id)
+            result = instant_store.read_result_or_none(root, date, trial_id)
+            if send is None or result is None:
+                continue
+            if send.preparation_version_id != wired.preparation_version_id:
+                raise StoreError(
+                    f"instant trial {trial_id} was scored against "
+                    f"preparation {send.preparation_version_id[:8]} and the "
+                    f"config wires {wired.preparation_version_id[:8]} - a "
+                    "rescore across preparations needs its own ruling")
+            trial, report = scoring.score_stored_submission(
+                send.record, result.target_id, wired)
+            row = scoring.instant_row_value(
+                send.trial_id, trial, report, wired,
+                channel_scores=scoring.channel_score_values(
+                    send.record, result.target_id, wired))
+            if send.scoring_config_hash == wired.scoring_hash:
+                counts["compared"] += 1
+                if canonical_json(row) != canonical_json(result.row):
+                    raise StoreError(
+                        f"instant trial {trial_id}: the pinned config no "
+                        "longer gives the stored row (CLAUDE.md section 9)")
+                counts["equal"] += 1
+                continue
+            if active_rows.write_instant_row(data_root, wired.scoring_hash,
+                                             date, trial_id, row):
+                counts["written"] += 1
+            else:
+                counts["present"] += 1
+    return counts
+
+
 def receipt_value(send: instant_store.SendRecord) -> dict[str, JsonValue]:
     """The receipt of one send (spec IM1 section 12.3)."""
     chain = chain_named(send.beacon_chain)

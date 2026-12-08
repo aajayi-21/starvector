@@ -63,9 +63,9 @@ def test_the_correction_does_not_change_its_arguments() -> None:
         assert np.array_equal(before, after)
 
 
-def test_a_submission_constant_or_scale_keeps_the_mean_spread_ranking() -> None:
+def test_a_submission_constant_or_scale_keeps_the_spread_ranking() -> None:
     # The submission is standardized first: a constant added to each
-    # image of one submission, or a positive factor, changes no rank.
+    # image of one submission, or a positive multiplier, changes no rank.
     for seed in SEEDS:
         rng = np.random.default_rng(seed)
         raw = rng.normal(0.0, 1.0, 40).astype(np.float32)
@@ -93,9 +93,9 @@ def _mean_rank_of(position: int, table: CommonnessTable,
 
 def test_an_image_with_a_larger_mean_gets_no_advantage() -> None:
     # Spec CC1 section 9: a background of random scores with a planted
-    # constant for one image. The fresh submissions of the same
+    # constant for one image. The new submissions of the same
     # population give that image a mean rank of 0.5 with the spread
-    # rule. The twice-raw rule keeps a half of the constant.
+    # rule. The default rule keeps a half of the constant.
     rng = np.random.default_rng(7)
     count, background_count, trial_count = 60, 2000, 400
     planted = 3
@@ -113,15 +113,15 @@ def test_an_image_with_a_larger_mean_gets_no_advantage() -> None:
     spread_rank = _mean_rank_of(planted, _mean_spread(common, spread), fresh)
     twice_common = background.mean(axis=0).astype(np.float32)
     twice_rank = _mean_rank_of(planted, _twice_raw(twice_common), fresh)
-    # The standard error of a mean of 400 uniform ranks is 0.014.
+    # The standard error of a mean of 400 ranks with an equal spread is 0.014.
     assert spread_rank == pytest.approx(0.5, abs=0.06)
-    # 2 * raw - common keeps the constant once: about 0.69 here.
+    # The default rule keeps the constant one time: about 0.69 here.
     assert twice_rank > 0.62
 
 
 def test_an_image_with_a_larger_spread_gets_no_advantage_at_the_top() -> None:
     # Two images with the same mean and a different spread: the wide
-    # image gets the top positions more frequently with the twice-raw
+    # image gets the top positions more frequently with the default
     # rule. The division by the commonness spread removes that.
     rng = np.random.default_rng(11)
     count, background_count, trial_count = 50, 3000, 600

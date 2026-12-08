@@ -26,7 +26,7 @@ import sys
 import threading
 import urllib.parse
 from collections.abc import Callable, Container, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -47,8 +47,8 @@ from service import (access, auth, console, credits, digests, limits,
                      notice, operator_plan, passwords, proofs, rollover,
                      rollup, schedule, signin, sketches, store)
 from core.canonical import quantize_measured
-from service import (guests, instant, instant_book, instant_store,
-                     pool_keys, settle)
+from service import (active_rows, guests, instant, instant_book,
+                     instant_store, pool_keys, scoring, settle)
 from service.beacon import BeaconSource, clock_offset, make_source
 from service.config import (ServiceConfig, ServiceConfigError,
                             load_service_config)
@@ -466,6 +466,19 @@ def create_app(service_config: ServiceConfig,
     root = Path(service_config.store_root)
     data_root = Path(service_config.data_root)
     player = service_config.player
+    # The pages and the boards read the rows of the active scoring
+    # configuration (spec CC1 O6, O8): a day or an instant send of an
+    # earlier configuration shows its adjacent row. The server does not
+    # start with a missing row, thus no page shows an earlier score.
+    active_hash = scoring.config_scoring_hash(
+        Path(service_config.scoring_config))
+    gaps = active_rows.missing_rows(root, data_root, active_hash)
+    if gaps:
+        raise ServiceConfigError(
+            f"{len(gaps)} scored sends have no row for the active scoring "
+            f"configuration {active_hash[:8]} (first: {gaps[0]}) - run "
+            f"sv day rescore --config {service_config.scoring_config}, then "
+            f"sv rollup assemble --scoring-config-hash {active_hash}")
 
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
     # The avatar path has its own stream check and its own refusal.
@@ -2020,7 +2033,10 @@ def create_app(service_config: ServiceConfig,
     # built one time here. The world needs the resident scoring
     # context, thus the first instant path that runs builds it.
     instant_mode = service_config.instant
-    book = instant_book.build_book(root) if instant_mode != "off" else None
+    book = instant_book.build_book(
+        root, row_of=lambda date, send, result: active_rows.active_instant_row(
+            data_root, date, send, result, active_hash)) \
+        if instant_mode != "off" else None
     instant_state: dict[str, object] = {}
     instant_lock = threading.Lock()
 
@@ -2427,6 +2443,8 @@ def create_app(service_config: ServiceConfig,
         if result is None:
             return JSONResponse(settle.pending_value(send),
                                 headers=_NO_STORE)
+        result = replace(result, row=active_rows.active_instant_row(
+            data_root, date, send, result, active_hash))
         value = settle.result_value(start, send, result)
         value["credit"] = image_credits.get(result.target_id)
         return JSONResponse(value, headers=_NO_STORE)
@@ -2478,6 +2496,8 @@ def create_app(service_config: ServiceConfig,
         result = instant_store.read_result_or_none(root, date, trial_id)
         if start is None or send is None or result is None:
             return missing
+        result = replace(result, row=active_rows.active_instant_row(
+            data_root, date, send, result, active_hash))
         shown, label = _public_owner(entry.owner)
         owners = _owners_of(shown)
         positions = [row.trial_id for row in book.sends_of(owners)]
@@ -2824,8 +2844,7 @@ def create_app(service_config: ServiceConfig,
         if record.status != "revealed":
             return Response(content=_NOT_REVEALED, status_code=404,
                             media_type="application/json")
-        row = store.read_json_or_none(
-            store.trial_row_path(root, day, caller))
+        row = active_rows.read_daily_row(root, record, caller, active_hash)
         value = _reveal_value(record, row)
         # Spec CR1 section 7: a quarantined send reads as having no score.
         # The operator note stays in the record and is not on the wire.
@@ -2847,8 +2866,8 @@ def create_app(service_config: ServiceConfig,
             record = store.read_day_record(root, day)
             if record.status != "revealed":
                 continue
-            row = store.read_json_or_none(
-                store.trial_row_path(root, day, caller))
+            row = active_rows.read_daily_row(root, record, caller,
+                                             active_hash)
             if row is None:
                 # A quarantined send shows with no score (spec CR1 §7), and
                 # it is not in the skill number.
@@ -3079,7 +3098,7 @@ def create_app(service_config: ServiceConfig,
             return Response(content=_NOT_REVEALED, status_code=404,
                             media_type="application/json")
         prepared = store.read_json_or_none(rollup.leaderboard_path(
-            data_root, day, record.scoring_config_hash))
+            data_root, day, active_hash))
         if prepared is not None and not rollup.board_is_current(prepared):
             # A board from before the target rank travelled. The
             # trial rows hold it and they are permanent.
@@ -3087,8 +3106,8 @@ def create_app(service_config: ServiceConfig,
         if prepared is None:
             board = []
             for name in store.list_submissions(root, day):
-                stored = store.read_json_or_none(
-                    store.trial_row_path(root, day, name))
+                stored = active_rows.read_daily_row(root, record, name,
+                                                    active_hash)
                 if stored is not None:
                     board.append((name, stored))
             prepared = rollup.daily_board_value(record, board)
@@ -3129,9 +3148,8 @@ def create_app(service_config: ServiceConfig,
         newest = _newest_revealed(root)
         prepared = None
         if newest is not None:
-            record = store.read_day_record(root, newest)
             prepared = store.read_json_or_none(rollup.skill_board_path(
-                data_root, record.scoring_config_hash))
+                data_root, active_hash))
             if prepared is not None \
                     and prepared.get("format") != rollup.ROLLUP_FORMAT:
                 # A board of an earlier format holds no hit number and
@@ -3298,8 +3316,8 @@ def create_app(service_config: ServiceConfig,
                 continue
             record = store.read_day_record(root, day)
             revealed = record.status == "revealed"
-            row = store.read_json_or_none(
-                store.trial_row_path(root, day, caller)) if revealed else None
+            row = active_rows.read_daily_row(
+                root, record, caller, active_hash) if revealed else None
             days.append({
                 "day": day,
                 "trial_code": record.trial_code,

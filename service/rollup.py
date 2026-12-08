@@ -497,7 +497,8 @@ def day_ranks_of(data_root: Path, pairs: Mapping[str, dict],
 
 
 def roll_up_day(service_config: ServiceConfig,
-                record: store.DayRecord) -> dict[str, int]:
+                record: store.DayRecord, *,
+                scoring_hash: str | None = None) -> dict[str, int]:
     """Fold one revealed day and assemble the boards again.
 
     The reveal uses this after the status move (the 2026-08-16
@@ -511,7 +512,9 @@ def roll_up_day(service_config: ServiceConfig,
             f"day {record.day} has status {record.status!r} and the rollup "
             f"wants 'revealed'")
     data_root = Path(service_config.data_root)
-    scoring_hash = record.scoring_config_hash
+    # With a hash, the fold reads the adjacent rows of that configuration
+    # (spec CC1 O6). With none, it reads the pinned rows of the day.
+    scoring_hash = scoring_hash or record.scoring_config_hash
     pairs: dict[str, dict] = {}
     try:
         for player in _players_with_pairs(data_root, scoring_hash):

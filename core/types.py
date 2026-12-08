@@ -41,7 +41,8 @@ PoolScores = NDArray[np.float32]
 
 # The rule of the Layer 5 commonness correction (spec CC1). The rule
 # that builds the tables of a channel is the rule that reads them.
-# "twice-raw-v1" is 2 * raw - common(x) (architecture section 13.1).
+# "twice-raw-v1" is 2 * raw minus the commonness score (architecture
+# section 13.1).
 # "image-mean-spread-v1" standardizes the submission, subtracts the
 # commonness score of the image, and divides by its commonness spread.
 CorrectionRule = Literal["twice-raw-v1", "image-mean-spread-v1"]

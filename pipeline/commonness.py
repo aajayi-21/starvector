@@ -339,7 +339,7 @@ def ensure_commonness_tables(
             raise ManifestError(
                 f"{meta_path}: the contributors field is not an object")
         # A meta file of before CC1 names no rule: its tables are the
-        # tables of twice-raw-v1.
+        # tables of the default rule.
         if meta_read.get("correction_rule", "twice-raw-v1") != rule:
             raise ManifestError(
                 f"{meta_path}: the correction rule does not agree with the "
@@ -384,8 +384,8 @@ def ensure_commonness_tables(
     meta: dict[str, JsonValue] = {
         "index_id": index.index_id,
         "commonness_config_hash": commonness_hash,
-        # The meta file of a twice-raw-v1 table names no rule, as each
-        # table of before CC1 does.
+        # The meta file of a table of the default rule names no rule, as
+        # each table of before CC1 does.
         **({"correction_rule": rule} if rule != "twice-raw-v1" else {}),
         "submission_mode": submission_mode,
         "background_count": len(records),

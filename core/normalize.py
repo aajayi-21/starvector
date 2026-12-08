@@ -104,7 +104,7 @@ def spread_tables(rows: StandardizedRows) -> tuple[PoolScores, PoolScores]:
     deviation (ddof 0) of each column, two arrays of shape (N,),
     float32 (spec CC1 section 4).
 
-    The population form agrees with standardize. A spread of zero
+    The population standard deviation agrees with standardize. A spread of zero
     means that the background gave one image the same standardized
     score each time: the division has no value, thus it raises. A
     default spread makes plausible numbers that are incorrect (R14).

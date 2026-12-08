@@ -22,7 +22,7 @@ BoolArray = NDArray[np.bool_]
 FloatArray = NDArray[np.float64]
 IntArray = NDArray[np.int64]
 
-# The pass line of ruling O2 (owner, 2026-12-08): the deviation of each
+# The line of ruling O2 (owner, 2026-12-08): the deviation of each
 # mode of the null set is at most this value.
 DEVIATION_LINE = 0.10
 
