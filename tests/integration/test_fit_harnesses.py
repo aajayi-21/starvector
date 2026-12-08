@@ -202,6 +202,16 @@ def test_v5_reports_concentration_and_slopes(fit_setup) -> None:
         <= {"outline", "element", "placement"}
     for slope in content["commonness_slopes"].values():
         assert -1.0 <= slope <= 1.0
+    # Spec CC1 section 3: the image rank deviation of the null set, for
+    # the two modes, against the line of ruling O2.
+    assert content["image_rank_trial_count"] == 4
+    assert set(content["image_rank_deviation"]) == {"sketch", "mixed"}
+    for deviation in content["image_rank_deviation"].values():
+        assert 0.0 <= deviation <= 0.5
+    assert content["image_rank_line"] == 0.10
+    assert content["image_rank_within_line"] == all(
+        value <= 0.10 for value in content["image_rank_deviation"].values())
+    assert 0.0 < content["image_rank_chance"] < 0.5
 
 
 def test_v6_recall_grows_with_the_width(fit_setup) -> None:

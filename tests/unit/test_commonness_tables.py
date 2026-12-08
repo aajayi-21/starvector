@@ -94,18 +94,19 @@ def _background(mode: str, count: int = 4):
     return rows
 
 
-def _build(rows):
+def _build(rows, rule="twice-raw-v1"):
     return build_commonness_tables(
         _index(), rows, gates=GATES, render=RENDER,
         outline=OUTLINE, element=ELEMENT, placement=PLACEMENT,
-        encoders=_encoders())
+        encoders=_encoders(), rule=rule)
 
 
 def test_the_sketch_mode_builds_the_outline_table_alone() -> None:
     built = _build(_background("sketch"))
     assert sorted(built.tables) == ["outline"]
-    assert built.tables["outline"].shape == (COUNT,)
-    assert built.tables["outline"].dtype == np.float32
+    assert built.tables["outline"].commonness.shape == (COUNT,)
+    assert built.tables["outline"].commonness.dtype == np.float32
+    assert built.tables["outline"].spread is None
     assert built.contributors == {"outline": 4}
 
 
@@ -149,7 +150,8 @@ def test_a_mixed_background_means_across_activating_subsets() -> None:
         [channel_scores("element", row, _index(), OUTLINE, ELEMENT,
                         PLACEMENT).astype(np.float64)
          for row in encoded], axis=0)
-    assert built.tables["element"] == pytest.approx(by_hand, abs=1e-6)
+    assert built.tables["element"].commonness == pytest.approx(
+        by_hand, abs=1e-6)
 
 
 def test_a_relation_bearing_background_builds_the_placement_table() -> None:
@@ -162,7 +164,7 @@ def test_a_relation_bearing_background_builds_the_placement_table() -> None:
     # activates with them. The placement subset is the relation rows.
     assert built.contributors["placement"] == 2
     assert built.contributors["outline"] == 4
-    assert built.tables["placement"].shape == (COUNT,)
+    assert built.tables["placement"].commonness.shape == (COUNT,)
 
 
 def test_the_table_is_the_mean_of_the_raw_channel_scores() -> None:
@@ -178,7 +180,8 @@ def test_the_table_is_the_mean_of_the_raw_channel_scores() -> None:
         [channel_scores("element", row, index, OUTLINE, ELEMENT,
                         PLACEMENT).astype(np.float64) for row in encoded],
         axis=0)
-    assert _build(rows).tables["element"] == pytest.approx(by_hand, abs=1e-6)
+    assert _build(rows).tables["element"].commonness == pytest.approx(
+        by_hand, abs=1e-6)
 
 
 def test_an_unsorted_background_raises() -> None:
@@ -236,3 +239,116 @@ def test_the_source_b_identity_moves_the_key(tmp_path) -> None:
                                     generator_hash="e" * 64)
     assert base != first
     assert first != second
+
+
+# Spec CC1: the rule image-mean-spread-v1.
+
+
+def _varied_background(count: int = 6):
+    """Mixed rows with a different sketch and text in each row.
+
+    The spread rule needs a background with a spread: rows that are
+    all equal give each image one standardized score, and the build
+    stops on that.
+    """
+    rows = []
+    for position in range(count):
+        shift = 0.05 * position
+        record = _record(f"a tower {position} and boat {count - position}",
+                         True)
+        record["canvas_strokes"] = [
+            {"points": [[0.1 + shift, 0.1], [0.9, 0.9 - shift]],
+             "group_id": None},
+            {"points": [[0.1, 0.9 - shift], [0.9 - shift, 0.1 + shift]],
+             "group_id": None}]
+        rows.append((f"pair/{position:04d}", record))
+    return rows
+
+
+def _standardized_by_hand(rows, name: str) -> np.ndarray:
+    """The standardized raw scores of one channel, shape (B, N)."""
+    from core.intake import validate_submission
+    from core.normalize import standardize
+    from pipeline.score import channel_scores, encode_submissions
+
+    submissions = [validate_submission(record, GATES, RENDER.canvas_px)
+                   for _, record in rows]
+    encoded = encode_submissions(submissions, RENDER, _encoders())
+    return np.stack([
+        standardize(channel_scores(name, row, _index(), OUTLINE, ELEMENT,
+                                   PLACEMENT)).astype(np.float64)
+        for row in encoded])
+
+
+def test_the_spread_rule_gives_the_mean_and_spread_of_standardized_scores(
+) -> None:
+    rows = _varied_background()
+    built = _build(rows, rule="image-mean-spread-v1")
+    assert sorted(built.tables) == ["element", "outline"]
+    for name in ("element", "outline"):
+        table = built.tables[name]
+        by_hand = _standardized_by_hand(rows, name)
+        assert table.rule == "image-mean-spread-v1"
+        assert table.commonness == pytest.approx(by_hand.mean(axis=0),
+                                                 abs=1e-6)
+        assert table.spread == pytest.approx(by_hand.std(axis=0, ddof=0),
+                                             abs=1e-6)
+        assert table.commonness.dtype == np.float32
+        assert table.spread.dtype == np.float32
+
+
+def test_the_spread_rule_round_trips_through_the_artifact(tmp_path) -> None:
+    from pipeline.commonness import ensure_commonness_tables, spread_file
+
+    rows = _varied_background()
+    first = ensure_commonness_tables(
+        data_root=tmp_path, index=_index(), commonness_hash="9" * 64,
+        background=lambda: rows, gates=GATES, render=RENDER,
+        outline=OUTLINE, element=ELEMENT, placement=PLACEMENT,
+        encoders=_encoders(), rule="image-mean-spread-v1",
+        submission_mode="mixed", clock=lambda: "2026-12-08T00:00:00Z")
+    assert not first.reused
+    directory = tmp_path / "commonness" / ("f" * 8) / ("9" * 8)
+    assert (directory / spread_file("outline")).is_file()
+
+    def no_background():
+        raise AssertionError("a warm read touches no background")
+
+    second = ensure_commonness_tables(
+        data_root=tmp_path, index=_index(), commonness_hash="9" * 64,
+        background=no_background, gates=GATES, render=RENDER,
+        outline=OUTLINE, element=ELEMENT, placement=PLACEMENT,
+        encoders=_encoders(), rule="image-mean-spread-v1",
+        submission_mode="mixed", clock=lambda: "2026-12-08T00:00:00Z")
+    assert second.reused
+    for name, table in first.tables.items():
+        assert np.array_equal(second.tables[name].commonness,
+                              table.commonness)
+        assert np.array_equal(second.tables[name].spread, table.spread)
+    from pool.artifacts import ManifestError
+    with pytest.raises(ManifestError, match="correction rule"):
+        ensure_commonness_tables(
+            data_root=tmp_path, index=_index(), commonness_hash="9" * 64,
+            background=no_background, gates=GATES, render=RENDER,
+            outline=OUTLINE, element=ELEMENT, placement=PLACEMENT,
+            encoders=_encoders(), rule="twice-raw-v1",
+            submission_mode="mixed", clock=lambda: "2026-12-08T00:00:00Z")
+
+
+def test_the_rule_moves_the_keys_and_the_default_keeps_them() -> None:
+    from pipeline.commonness import commonness_config_hash
+    from pipeline.config import config_to_json_value
+
+    plain = _hash_config()
+    named = _hash_config(**{"commonness.correction_rule": "twice-raw-v1"})
+    spread = _hash_config(
+        **{"commonness.correction_rule": "image-mean-spread-v1"})
+    hashes = [commonness_config_hash(config, RENDER, "a" * 64, "b" * 64,
+                                     "c" * 64)
+              for config in (plain, named, spread)]
+    assert hashes[0] == hashes[1]
+    assert hashes[0] != hashes[2]
+    # A config that names the rule of before CC1 writes the document of
+    # a config that does not name it: the scoring hash cannot move.
+    assert config_to_json_value(plain) == config_to_json_value(named)
+    assert "correction_rule" in config_to_json_value(spread)["commonness"]

@@ -551,7 +551,7 @@ def _image_rows(wired: scoring.WiredScoring, surfaces: Sequence[str],
             "group_id": index.group_ids[position],
             "decoy_count": int(decoy_counts[position]),
             "commonness": {
-                name: quantize_measured(float(table[position]))
+                name: quantize_measured(float(table.commonness[position]))
                 for name, table in sorted(wired.context.commonness.items())
                 if name in wired.context.weights},
             "target": target,

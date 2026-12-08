@@ -13,7 +13,7 @@ from conftest import make_scoring_config
 from core.channels.outline import outline_scores
 from core.fusion import NoActiveChannels
 from core.intake import IntakeError
-from core.types import OutlineConfig
+from core.types import CommonnessTable, OutlineConfig
 from pipeline.config import (element_config, fusion_weights, intake_gates,
                              outline_config, placement_config)
 from pipeline.context import build_scoring_context, load_pool_index
@@ -43,7 +43,10 @@ def _context(prepared, channels=("outline", "element")):
         element=element_config(config),
         placement=placement_config(config),
         weights=weights,
-        commonness={name: np.zeros(count, dtype=np.float32)
+        commonness={name: CommonnessTable(
+                        rule="twice-raw-v1",
+                        commonness=np.zeros(count, dtype=np.float32),
+                        spread=None)
                     for name in channels},
         scoring_config_hash="0" * 64,
         commonness_config_hash="1" * 64,
