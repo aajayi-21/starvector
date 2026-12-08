@@ -21,7 +21,8 @@ The correction rule of spec CC1 selects what a table holds. With
 "twice-raw-v1" a channel has one table, the mean raw score. With
 "image-mean-spread-v1" a channel has two tables, the mean and the
 standard deviation of the standardized score: the commonness score and
-the commonness spread. The rule is part of the key.
+the commonness spread. With "image-mean-v1" a channel has one table,
+the mean of the standardized score. The rule is part of the key.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -156,8 +157,8 @@ def build_commonness_tables(
     "image-mean-spread-v1": each raw score vector of a background
     submission is standardized across the pool, and the tables hold the
     mean and the population standard deviation of each image across
-    those vectors (spec CC1 section 4). Each table has shape (N,),
-    float32.
+    those vectors (spec CC1 section 4). With rule "image-mean-v1" the
+    tables hold that mean alone. Each table has shape (N,), float32.
 
     A mixed background activates different channels with different
     subsets — the dataset half holds no RELATION atoms and the
@@ -207,7 +208,7 @@ def build_commonness_tables(
                 match rule:
                     case "twice-raw-v1":
                         totals[name] += scores.astype(np.float64)
-                    case "image-mean-spread-v1":
+                    case "image-mean-spread-v1" | "image-mean-v1":
                         # The same float32 standardize that the
                         # correction applies to a submission.
                         standardized[name].append(
@@ -228,6 +229,12 @@ def build_commonness_tables(
                 commonness, spread = spread_tables(rows)
                 tables[name] = CommonnessTable(
                     rule=rule, commonness=commonness, spread=spread)
+            case "image-mean-v1":
+                rows = np.stack(standardized[name])           # (B_c, N)
+                tables[name] = CommonnessTable(
+                    rule=rule,
+                    commonness=rows.mean(axis=0).astype(np.float32),
+                    spread=None)
             case _:
                 raise ValueError(f"unknown correction rule: {rule!r}")
     return BuiltTables(tables=tables, contributors=contributors)
@@ -259,7 +266,7 @@ def _read_tables(directory: Path, channels: Sequence[ChannelName],
     for name in channels:
         commonness = _read_array(directory / table_file(name), count)
         match rule:
-            case "twice-raw-v1":
+            case "twice-raw-v1" | "image-mean-v1":
                 tables[name] = CommonnessTable(
                     rule=rule, commonness=commonness, spread=None)
             case "image-mean-spread-v1":

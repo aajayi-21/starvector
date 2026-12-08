@@ -40,7 +40,8 @@ def built(tmp_path_factory):
     out = base / "out"
     public.build(root, Path(config.data_root), out,
                  snapshot_date="2026-12-04", built_at=NOW.isoformat(),
-                 version="test")
+                 version="test",
+                 scoring_config=config.scoring_config)
     yield out / "starvector-public-2026-12-04.sqlite", root
     patch.undo()
 

@@ -24,7 +24,8 @@ from svc_fixture import (FIXED_CLOCK, build_service_fixture, make_vp1,
 
 from service import auth, index, public, rollup, server, store
 from service.config import ServiceConfig
-from service.day import build_day_scores, close_day, open_day, reveal_day
+from service.day import (build_day_scores, close_day, open_day,
+                         rescore_days, reveal_day)
 from service.server import create_app
 from tools import check_instant
 
@@ -221,17 +222,21 @@ def test_a_snapshot_of_a_frozen_store_holds_its_instant_trials(
                         (*public.PUBLIC_CHAINS, "fake"))
     lineage = read_lineage(frozen)
     # The day-score files are a cache that a frozen store does not keep.
-    build_day_scores(
-        ServiceConfig(player="ade",
-                      scoring_config=sorted(lineage["configs"])[0],
-                      data_root=lineage["data_root"],
-                      store_root=lineage["store_root"], port=8399),
-        providers=replay_providers(frozen))
+    active = sorted(lineage["configs"])[0]
+    config = ServiceConfig(player="ade", scoring_config=active,
+                           data_root=lineage["data_root"],
+                           store_root=lineage["store_root"], port=8399)
+    build_day_scores(config, providers=replay_providers(frozen))
+    # The snapshot holds the rows of one configuration (spec CC1 ruling
+    # O8): a rescore at it writes the rows and day ranks that it lacks.
+    rescore_days(config, config_path=active,
+                 providers=replay_providers(frozen))
     out = tmp_path / "public"
     database = public.build(
         Path(lineage["store_root"]), Path(lineage["data_root"]), out,
         snapshot_date="2027-01-01",
-        built_at="2027-01-01T12:00:00+00:00", version="invariant-test")
+        built_at="2027-01-01T12:00:00+00:00", version="invariant-test",
+        scoring_config=active, providers=replay_providers(frozen))
     assert public.check(out) == []
     with sqlite3.connect(database) as db:
         owners = dict(db.execute(

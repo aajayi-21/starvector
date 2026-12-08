@@ -367,7 +367,8 @@ def test_the_public_build_shows_the_identifier(played) -> None:
     out = played["base"] / "public"
     public.build(played["root"], Path(played["config"].data_root), out,
                  snapshot_date="2026-12-05", built_at=FIXED_CLOCK,
-                 version="test")
+                 version="test",
+                 scoring_config=played["config"].scoring_config)
     with sqlite3.connect(out / "starvector-public-2026-12-05.sqlite") as db:
         rows = dict(db.execute("SELECT player, named FROM players"))
         assert rows == {"bob": 1, played["identifier"]: 0}

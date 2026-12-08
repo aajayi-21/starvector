@@ -44,8 +44,10 @@ def commonness_correct(raw: PoolScores, table: CommonnessTable) -> PoolScores:
     - "twice-raw-v1": corrected = 2 * raw - commonness.
     - "image-mean-spread-v1": corrected = (z - commonness) / spread,
       with z the standardized raw score (spec CC1 section 4).
+    - "image-mean-v1": corrected = z - commonness (spec CC1 section
+      12.9).
 
-    The result has length N, float32. The two rules give different
+    The result has length N, float32. The rules give different
     rankings. Thus the rule is part of the commonness configuration
     hash and of the scoring configuration hash.
     """
@@ -55,6 +57,8 @@ def commonness_correct(raw: PoolScores, table: CommonnessTable) -> PoolScores:
             return _twice_raw(raw, table)
         case "image-mean-spread-v1":
             return _image_mean_spread(raw, table)
+        case "image-mean-v1":
+            return _image_mean(raw, table)
         case _:
             raise ValueError(f"unknown correction rule: {table.rule!r}")
 
@@ -92,6 +96,23 @@ def _image_mean_spread(raw: PoolScores,
                          "above zero")
     z = standardize(raw).astype(np.float64)                       # (N,)
     corrected = (z - table.commonness) / table.spread             # (N,)
+    return corrected.astype(np.float32)
+
+
+def _image_mean(raw: PoolScores, table: CommonnessTable) -> PoolScores:
+    """standardize(raw) - commonness, given as float32.
+
+    The commonness score is the mean of the standardized score, thus the
+    submission goes to that scale first, as in _image_mean_spread. With
+    no division, an image with a large commonness spread keeps it: this
+    rule removes the mean of each image alone.
+    """
+    if table.spread is not None:
+        raise ValueError("an image-mean-v1 table holds no commonness spread")
+    _checked_scores(table.commonness, "commonness")
+    _checked_length(raw, table.commonness, "commonness")
+    z = standardize(raw).astype(np.float64)                       # (N,)
+    corrected = z - table.commonness                              # (N,)
     return corrected.astype(np.float32)
 
 

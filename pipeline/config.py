@@ -626,6 +626,8 @@ def _correction_rule(node: "_Node") -> CorrectionRule:
             return "twice-raw-v1"
         case "image-mean-spread-v1":
             return "image-mean-spread-v1"
+        case "image-mean-v1":
+            return "image-mean-v1"
         case _:
             raise ConfigError(f"commonness.correction_rule: {value!r}")
 

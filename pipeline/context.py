@@ -652,10 +652,10 @@ def build_scoring_context(index: PoolIndex, gates: IntakeGates,
     for name, table in kept.items():
         arrays = [("commonness", table.commonness)]
         match table.rule:
-            case "twice-raw-v1":
+            case "twice-raw-v1" | "image-mean-v1":
                 if table.spread is not None:
                     raise ContextError(
-                        f"commonness table {name!r}: a twice-raw-v1 table "
+                        f"commonness table {name!r}: a {table.rule} table "
                         "holds no commonness spread")
             case "image-mean-spread-v1":
                 if table.spread is None:

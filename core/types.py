@@ -45,9 +45,14 @@ PoolScores = NDArray[np.float32]
 # section 13.1).
 # "image-mean-spread-v1" standardizes the submission, subtracts the
 # commonness score of the image, and divides by its commonness spread.
-CorrectionRule = Literal["twice-raw-v1", "image-mean-spread-v1"]
+# "image-mean-v1" standardizes the submission and subtracts the
+# commonness score of the image, with no division: the candidate that
+# the owner asked to measure on 2026-12-08 (spec CC1 section 12.9).
+CorrectionRule = Literal["twice-raw-v1", "image-mean-spread-v1",
+                         "image-mean-v1"]
 CORRECTION_RULES: tuple[CorrectionRule, ...] = ("twice-raw-v1",
-                                                "image-mean-spread-v1")
+                                                "image-mean-spread-v1",
+                                                "image-mean-v1")
 
 # Fusion weight table (spec P2 decision D12).
 Weights = Mapping[ChannelName, float]
@@ -244,11 +249,12 @@ class CommonnessTable:
     rule names the correction that built the tables and reads them.
     commonness holds the commonness score of each pool image, length N.
     With "twice-raw-v1" it is the mean raw score across the background
-    set. With "image-mean-spread-v1" it is the mean of the standardized
-    score across the background set. spread holds the commonness spread
-    of each pool image, length N: the standard deviation of the
-    standardized score across the background set. It is None with
-    "twice-raw-v1", and an array with "image-mean-spread-v1".
+    set. With "image-mean-spread-v1" and "image-mean-v1" it is the mean
+    of the standardized score across the background set. spread holds
+    the commonness spread of each pool image, length N: the standard
+    deviation of the standardized score across the background set. It
+    is an array with "image-mean-spread-v1", and None with the two
+    other rules.
     """
 
     rule: CorrectionRule

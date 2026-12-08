@@ -2,8 +2,9 @@
 
 **Status:** ruled on 2026-12-08 (§11). Built on the branch
 `feat/commonness-correction` (§12). The new fit gives the frozen weights
-again (O5). Gate V1 is on the incorrect side of §6 item 1 (§12.8): the
-server change waits for a ruling of the owner on that record.
+again (O5). Gate V1 is on the incorrect side of §6 item 1 (§12.8). The
+rule of the mean alone has its measurements (§12.9), and the server
+change waits for a ruling of the owner on the rule.
 **Phase:** after the production cutover. Layer 5 is in the tier that
 changes rarely, and `CLAUDE.md` §5 tells that its formula is fixed. This
 spec proposes a change of that formula, thus each part of it needs a
@@ -291,14 +292,10 @@ The owner gave each ruling on 2026-12-08.
 players can see it for a time, thus they can see what changed. Ruling O8
 shows the new score alone on each page.
 
-The public database (spec R1) holds the pinned row of each send: the
-score of the earlier configuration. The earlier score thus stays
-readable there, and for a send of an earlier configuration the pages and
-the public database show different scores. The results index (spec BR1)
-holds the two rows of each daily send, with the column `pinned`. This
-build does not change the text of §21 or the public database (§12.6).
-The owner rules if §21 gets a dated note, and which row of a send the
-public database holds.
+The results index (spec BR1) holds the two rows of each daily send,
+with the column `pinned`. The public database (spec R1) shows the new
+scores, as the pages do (§12.10). This build does not change the text of
+§21. The owner rules if §21 gets a dated note.
 
 ## 12. Build notes
 
@@ -368,10 +365,6 @@ adds the day to the boards of that configuration (`service/day.py`,
   when the server stops for the change thus stays pending. This limit
   was there before this spec. Stop the server at a time when no instant
   send waits for its pulse.
-- **The public database.** It holds the pinned row of each daily send
-  and of each instant send, and no adjacent row. After the change it
-  thus shows the earlier score of each send of an earlier
-  configuration (§11, O8).
 - **The operator console** reads the pinned row of each daily send.
 
 ### 12.7 The measured values before the fit
@@ -442,4 +435,74 @@ Each run read the provider cache alone and sent nothing.
   83 today.
 - **The rescore test.** The full suite passes: 2790 tests, 5 skipped,
   with each frozen store and the rescore invariant.
+
+### 12.9 The rule of the mean alone
+
+The owner asked for the measurements of a third rule before a ruling on
+gate 1: `image-mean-v1`. It is the correction of §4 with no division by
+the commonness spread:
+
+```
+corrected(q, x) = z(q, x) − m_c(x)
+```
+
+Its table holds the mean alone, and a table of that rule with a spread
+stops the scoring. The name of the rule enters the hashes, as for
+`image-mean-spread-v1` (§12.2). The configs are
+`configs/scoring/prod-wit-mixed-mean.json` and
+`configs/scoring/prod-wit-photo-inst-sym-mean.json`. Each run read the
+provider cache alone and sent nothing, and each record has its verdict
+field open.
+
+| Record | V1 first rank | V1 first ten | V1 mean target rank | V5 deviation, sketch | V5 deviation, sketch and description | V5 images above 3.0 times the equal share |
+|---|---|---|---|---|---|---|
+| Today, `twice-raw-v1` | 0.600 | 0.940 | 3.7 | 0.1288 | 0.1246 | 83 |
+| `image-mean-v1` | 0.615 | 0.915 | 5.0 | 0.1072 | 0.0839 | 66 |
+| `image-mean-spread-v1` | 0.525 | 0.875 | 8.8 | 0.0993 | 0.0780 | 26 |
+
+- **V1.** `v1-prod-wit-photo-inst-sym-mean-6874ee5c.json`, the same 200
+  pairs as §12.8. We compare pair by pair. Against today, the rule of
+  the mean alone gives 43 targets a lower position and 23 a higher
+  position (sign test, p = 0.019). It removes 5 targets from the first
+  ten and adds none (p = 0.063). It removes 6 targets from the first
+  position and adds 9 (p = 0.61). The first rank is not below the value
+  of today. The first ten is below it, and the mean target rank is a
+  lower position than today (5.0 against 3.7).
+  Against `image-mean-spread-v1`, it gives 70 targets a higher position
+  and 26 a lower position (p = 0.000008).
+- **V5.** `v5-prod-wit-cc1-76784cc9.json`: the deviation of the sketch
+  with its description, 0.0839, is on the correct side of the line of
+  O2. The deviation of the sketch alone, 0.1072, is on the incorrect
+  side. Chance is 0.0129.
+- **V2.** `v2-prod-wit-mixed-mean-3cf6c2eb.json`: on 500 null trials the
+  KS statistic is 0.0250 (significance 0.91), and the mean trial score
+  is 0.4994.
+- **Not measured.** V3, V4, and the fit of O5 have no record for this
+  rule. They follow a ruling for it.
+
+The division by the commonness spread costs the most signal of a sketch
+in V1. It changes the deviation of the sketch with its description by
+0.006 alone. The two rules are near the line of O2 for the sketch
+alone, on its two sides.
+
+### 12.10 The public database
+
+The owner ruled on 2026-12-08 that the public database also shows the
+new scores. The build of a snapshot (`service/public.py`) reads the
+rows of the active configuration, as the server does (§12.4):
+
+- The command reads the scoring config that the config file of the
+  server names, and the table `meta` gets the key
+  `scoring_config_hash`.
+- Each trial of a daily send and of an instant send is the row of the
+  active configuration. For a day of that configuration it is the
+  pinned row, else the adjacent row. The day ranks are of that configuration.
+- The table `configs` holds the active configuration, and the
+  configuration of each day in the file.
+- A send with no row of the active configuration stops the build, and
+  so does a day with no day-score file at it. The message names the
+  command of §12.3. The file thus does not hold scores of two
+  configurations.
+
+Spec R1 §5 gets a dated note.
 

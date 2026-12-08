@@ -297,6 +297,52 @@ def test_the_spread_rule_gives_the_mean_and_spread_of_standardized_scores(
         assert table.spread.dtype == np.float32
 
 
+def test_the_mean_only_rule_gives_the_mean_of_standardized_scores() -> None:
+    rows = _varied_background()
+    built = _build(rows, rule="image-mean-v1")
+    spread_built = _build(rows, rule="image-mean-spread-v1")
+    assert sorted(built.tables) == ["element", "outline"]
+    for name in ("element", "outline"):
+        table = built.tables[name]
+        by_hand = _standardized_by_hand(rows, name)
+        assert table.rule == "image-mean-v1"
+        assert table.spread is None
+        assert table.commonness == pytest.approx(by_hand.mean(axis=0),
+                                                 abs=1e-6)
+        assert np.array_equal(table.commonness,
+                              spread_built.tables[name].commonness)
+
+
+def test_the_mean_only_rule_round_trips_through_the_artifact(
+        tmp_path) -> None:
+    from pipeline.commonness import ensure_commonness_tables, spread_file
+
+    rows = _varied_background()
+
+    def tables(background):
+        return ensure_commonness_tables(
+            data_root=tmp_path, index=_index(), commonness_hash="8" * 64,
+            background=background, gates=GATES, render=RENDER,
+            outline=OUTLINE, element=ELEMENT, placement=PLACEMENT,
+            encoders=_encoders(), rule="image-mean-v1",
+            submission_mode="mixed", clock=lambda: "2026-12-08T00:00:00Z")
+
+    first = tables(lambda: rows)
+    directory = tmp_path / "commonness" / ("f" * 8) / ("8" * 8)
+    assert not (directory / spread_file("outline")).exists()
+
+    def no_background():
+        raise AssertionError("a warm read touches no background")
+
+    second = tables(no_background)
+    assert second.reused
+    for name, table in first.tables.items():
+        assert second.tables[name].rule == "image-mean-v1"
+        assert second.tables[name].spread is None
+        assert np.array_equal(second.tables[name].commonness,
+                              table.commonness)
+
+
 def test_the_spread_rule_round_trips_through_the_artifact(tmp_path) -> None:
     from pipeline.commonness import ensure_commonness_tables, spread_file
 
@@ -343,11 +389,13 @@ def test_the_rule_moves_the_keys_and_the_default_keeps_them() -> None:
     named = _hash_config(**{"commonness.correction_rule": "twice-raw-v1"})
     spread = _hash_config(
         **{"commonness.correction_rule": "image-mean-spread-v1"})
+    mean_only = _hash_config(
+        **{"commonness.correction_rule": "image-mean-v1"})
     hashes = [commonness_config_hash(config, RENDER, "a" * 64, "b" * 64,
                                      "c" * 64)
-              for config in (plain, named, spread)]
+              for config in (plain, named, spread, mean_only)]
     assert hashes[0] == hashes[1]
-    assert hashes[0] != hashes[2]
+    assert len({hashes[0], hashes[2], hashes[3]}) == 3
     # A config that names the rule of before CC1 writes the document of
     # a config that does not name it: the scoring hash cannot move.
     assert config_to_json_value(plain) == config_to_json_value(named)
