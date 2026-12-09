@@ -1,8 +1,8 @@
 # Spec CC2 — the background set of the commonness tables
 
-**Status:** draft of 2026-12-09. No ruling. This spec proposes a change
-of ruling O7 of spec CC1 (the background set of today), and the rulings
-of §11 are open.
+**Status:** ruled 2026-12-09 (§11). This spec changes ruling O7 of spec
+CC1 (the background set of today). Build items CC2.1 and CC2.2 are next.
+CC2.3 follows the records of candidate A.
 **Phase:** after the switch of the production server to the rule
 `image-mean-v1` on 2026-12-09 (spec CC1, ruling O9).
 **Architecture sections:** §13.2 (the background set), §23 (V5).
@@ -35,8 +35,9 @@ This spec does three things:
    players with the scores of today (§3).
 2. It measures a background set with no rectangle sketches in the
    outline tables. This candidate needs no network (§4).
-3. It proposes, for a ruling, a background set with handwriting and
-   loose strokes. This candidate needs paid encodings (§5).
+3. After the records of candidate A, it builds a background set with
+   handwriting and doodles of persons. This candidate needs downloads
+   and paid encodings (§5).
 
 ---
 
@@ -198,53 +199,99 @@ candidate.
 
 ---
 
-## 5. Candidate B: handwriting and loose strokes (a proposal)
+## 5. Candidate B: handwriting and doodles of persons (build item CC2.3)
 
-This candidate needs the rulings R4 to R7 of §11 before a build.
+This candidate follows the records of candidate A (R4).
 
 ### 5.1 What changes
 
-The background set gets a third source: synthetic sketches with no
-words.
+The background set gets a third source: sketches of persons, with no
+words. Each one is strokes alone.
 
-- **Handwriting.** Words of the pool vocabulary, written with a font
-  with single strokes. The position, the height, the slant, and a small
-  jitter of each point come from a seeded generator.
-- **Loose strokes.** Lines, arcs, circles, and scribbles from a seeded
-  generator.
+- **Handwriting: 250 samples of the dataset rmpp-hwr-db** (R5). Lines
+  of English text, written with a stylus on a tablet. The license is
+  CC BY 4.0. The text of a sample is not a word of the pool, and the
+  sample stays a sketch with no words.
+- **Doodles: 250 drawings of the dataset `Quick, Draw!`** (R5). Fast
+  drawings of persons in a browser game, from 345 categories. The
+  license is CC BY 4.0. The build does not read the name of the
+  category, and it reads each drawing of a file, with no filter on the
+  field `recognized`.
+
+A seeded random selection picks the samples, thus the background set reproduces
+byte for byte. Each dataset gets a section in the commonness config, as
+FS-COCO has today: the source, the SHA-256 of each file, and the
+`coordinate_extent`. The strokes go to the canvas coordinates of the wire
+record, and the record walks the production path (I5).
 
 A sketch with no words activates the outline channel alone. The element
-tables and the placement tables thus do not change. The generator is a
-pure function of its seed and its config, as the generator of source B
-is (spec P4 R12).
+tables and the placement tables thus do not change.
 
-### 5.2 Why
+### 5.2 The count of rmpp-hwr-db
 
-The sends of the players hold sketches of words and loose strokes. The
-trial `c2bb18c4` is one. The correction removes the bias of such a
-sketch only when the background set holds sketches of that type.
+The dataset does not publish its count of writers and samples. The
+first step of CC2.3 thus counts the English samples and the writers in
+the download.
 
-### 5.3 The cost
+- **500 English samples or more.** The handwriting comes from
+  rmpp-hwr-db: 250 samples for the background set and 250 for the null
+  set of §5.5.
+- **Less than 500.** The handwriting comes from UJI Pen Characters
+  version 2 (CC BY 4.0, 11,640 letters of 60 writers). The generator
+  puts the letters of one writer in a line as words. The letter shapes
+  are of persons, and the distance between the letters is synthetic.
+- **The writers.** When the dataset names the writer of each sample,
+  the background set and the null set hold different writers. The paid
+  step of §5.4 prints the count of writers, and the owner reads it
+  before the start.
 
-Each new sketch needs a vector of the sketch encoder, thus a paid
-`POST` to the provider. Before it sends a vector, the build prints the
-count of new vectors. It also prints the price of one vector, from the
-records of the provider cache. The owner starts the paid step (spec CC1: the owner runs
-each network command).
+### 5.3 Why
 
-### 5.4 A null set of handwriting
+The sends of the players hold sketches of words and loose strokes, made
+fast on a screen. The trial `c2bb18c4` is one. The correction removes
+the bias of such a sketch only when the background set holds sketches of
+that type. Sketches of persons are nearer to the sends than the output of
+a synthetic generator.
 
-Harness V5 cannot see this bias today (§2). The same generator, with a
-different seed, gives a null set of handwriting and loose strokes that no
-table reads. Harness V5 gets a third mode on that set. A smaller
-deviation on the null set of FS-COCO alone does not show that the
-candidate helps the sends of the players.
+### 5.4 The downloads and the cost
 
-### 5.5 A limit
+- **The downloads.** The owner downloads the files, because each
+  network command is the work of the owner. rmpp-hwr-db is a GitHub
+  repository with a copy on Hugging Face. `Quick, Draw!` has one file for
+  each category in a Google Cloud Storage bucket. Each category file
+  holds many thousand drawings, thus the build reads a set of
+  categories and not all 345. CC2.3 proposes that set, with the count of
+  bytes to download, before the download.
+- **The encodings.** Each new sketch needs a vector of the sketch
+  encoder, thus a paid `POST` to the provider. The background set and
+  the null set give 1,000 new vectors. Before it sends a vector, the
+  build prints the count of new vectors and the counts of §5.2. It also
+  prints the price of one vector, from the records of the provider
+  cache. The owner starts the paid step (R7).
 
-The synthetic handwriting is not the handwriting of the players. The
-null set of §5.4 has the same limit. The image bias table of §3 is the
-check on the sends of the players.
+### 5.5 A null set of sketches of persons
+
+Harness V5 cannot see this bias today (§2). The same datasets give a
+null set of 500: 250 of handwriting and 250 doodles. It has a different
+seed and no sample of the background set. No table reads it.
+Harness V5 gets a third mode on that set. A smaller deviation on the
+null set of FS-COCO alone does not show that the candidate helps the
+sends of the players.
+
+### 5.6 The credits
+
+The license CC BY 4.0 asks for a credit. The table of datasets in
+`README.md` gets a row for each dataset that the build reads, with its
+license. The references get the citation of each. rmpp-hwr-db asks
+for the credit "rmpp-hwr-db contributors" with the URL of the
+repository.
+
+### 5.7 A limit
+
+A stylus on a tablet does not make the handwriting of a mouse or a
+finger on the canvas of the game. The null set of §5.5 has the same
+limit. The image bias table of §3 is the check on the sends of the
+players.
 
 ---
 
@@ -262,7 +309,7 @@ compares with the records of the rule of today (spec CC1 §12.9 and
 4. **V4.** Each channel has a measured effect.
 5. **V5.** The deviation of the sketch alone is below 0.1072.
    The deviation of the sketch with words is below 0.0839.
-   For candidate B, the handwriting mode of V5 (§5.4) also has a
+   For candidate B, the third mode of V5 (§5.5) also has a
    deviation below the value of the rule of today.
 6. **The image bias table** of §3.2 is a description for the owner, and
    not a gate (§3.3).
@@ -312,37 +359,46 @@ row changes. The pages show the new scores alone (spec CC1, ruling O8).
   (§3.1) and the flag `--candidate` (§3.2), with tests on a frozen store.
 - **CC2.2** — candidate A: the field `outline_background`, the two
   builds of §4.1, the config, the tables, and the records of §4.4.
-- **CC2.3** — candidate B, after the rulings R4 to R7. It holds the
-  generator, the null set, the third mode of V5, the paid encoding step,
-  and the records.
+- **CC2.3** — candidate B, after the records of candidate A (R4). It
+  holds the count of §5.2 and the dataset sections of the config. It
+  also holds the null set, the third mode of V5, the paid encoding step,
+  the credits, and the records.
 
-CC2.1 and CC2.2 use no network and have no cost.
+CC2.1 and CC2.2 use no network and have no cost. CC2.3 needs downloads
+and paid encodings, and the owner starts the two.
 
 ---
 
-## 11. Rulings needed
+## 11. Decisions, ruled 2026-12-09
 
-- **R1 — the rows of the wired configuration.** The image bias table
-  reads the adjacent row of a send of an earlier configuration (§3.1).
-  Proposed: yes.
-- **R2 — a candidate configuration.** The flag `--candidate` (§3.2), or
-  a rescore that writes the rows of the candidate to the store.
-  Proposed: the flag. The store then holds rows of an adopted
-  configuration alone.
-- **R3 — candidate A.** The outline tables from the dataset half alone
-  (§4). Proposed: build and measure it.
-- **R4 — candidate B.** Build the generator of handwriting and loose
-  strokes (§5). Proposed: yes, after the records of candidate A.
-- **R5 — the font.** A font with single strokes and a free license (the
-  Hershey fonts), as a data file of the repository, with the notice of
-  its license. Proposed: yes.
-- **R6 — the count of candidate B.** Proposed: 500 sketches, with 250
-  of handwriting and 250 of loose strokes. The null set has 500 with a
-  different seed. This number is a proposal, and no measurement gives
-  it.
+The owner ruled R1 to R9 on 2026-12-09.
+
+- **R1 — the rows of the wired configuration.** Yes: the image bias
+  table reads the adjacent row of a send of an earlier configuration
+  (§3.1).
+- **R2 — a candidate configuration.** The flag `--candidate` (§3.2). The
+  store holds rows of an adopted configuration alone.
+- **R3 — candidate A.** Build and measure it (§4).
+- **R4 — candidate B.** Yes, after the records of candidate A (§5).
+- **R5 — the source of candidate B.** Changed from the draft. The draft
+  proposed a font with single strokes and synthetic loose strokes. The
+  owner asked for datasets of persons:
+  - Handwriting from rmpp-hwr-db, with UJI Pen Characters version 2 as
+    the alternative (§5.2).
+  - Doodles from `Quick, Draw!` in the position of the synthetic loose
+    strokes.
+
+  The research of 2026-12-09 also found three datasets with different
+  terms. BRUSH (27,649 sentences of 170 writers) and IAM-OnDB are for
+  non-commercial research alone. The terms of UNIPEN do not agree with
+  each other. The owner picked
+  the datasets with the license CC BY 4.0.
+- **R6 — the count of candidate B.** 500 for the background set (250 of
+  handwriting and 250 doodles) and a null set of 500 with a different
+  seed. No measurement gives these numbers.
 - **R7 — the paid step.** The owner starts the encoding of the new
-  sketches after the build prints the count and the price (§5.3).
+  sketches after the build prints the counts and the price (§5.4).
 - **R8 — the gates.** The gates of §6 compare with the records of the
-  rule of today. Proposed: yes.
+  rule of today.
 - **R9 — spec CC1 O7.** When the owner adopts a candidate, ruling O7 of
   spec CC1 gets a dated note that names this spec.
