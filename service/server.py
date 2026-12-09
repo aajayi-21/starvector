@@ -2267,6 +2267,93 @@ def create_app(service_config: ServiceConfig,
             "min_strokes": gates.min_strokes_whole_drawing,
         }, headers=_NO_STORE)
 
+    def _instant_account(request: Request) -> instant.Owner | Response:
+        """The account behind the path of the instant trials of an
+        account, or the constant refusal.
+
+        Spec IM1 section 24, ruling of 2026-12-07. With instant mode
+        off the answer is the constant 404. A guest cookie opens
+        nothing here: a caller with no session gets the constant 401
+        of each account path.
+        """
+        if book is None:
+            return Response(content=_DEV_OFF, status_code=404,
+                            media_type="application/json")
+        caller = _caller(request)
+        if isinstance(caller, Response):
+            return caller
+        return instant.Owner(instant.ACCOUNT, caller)
+
+    def _history_row(entry: instant_book.Entry) -> dict:
+        """One instant trial of its owner, with its sketch.
+
+        A trial with no result has a null `trial`, and this function
+        reads no result file for it (I1, I7). The sketch holds the
+        points and the colors alone (spec SS1 section 5).
+        """
+        where = f"instant trial {entry.date}/{entry.trial_id}"
+        send = instant_store.read_send_or_none(root, entry.date,
+                                               entry.trial_id)
+        if send is None:
+            raise store.StoreError(f"{where}: the book has a send that "
+                                   "the store does not have")
+        trial = None
+        if entry.p is not None:
+            result = instant_store.read_result_or_none(
+                root, entry.date, entry.trial_id)
+            if result is None:
+                raise store.StoreError(f"{where}: the book has a result "
+                                       "that the store does not have")
+            trial = settle.trial_value(result)
+        return {**_entry_row(entry), "trial": trial,
+                "strokes": sketches.sketch_of(send.record)}
+
+    @app.get("/api/instant/trials")
+    def instant_trials(request: Request,
+                       before: str | None = None) -> Response:
+        """The instant trials of an account, the newest first, each
+        with its sketch (spec IM1 section 24, ruling of 2026-12-07).
+
+        A function of the instant records of the caller alone: the
+        trials of the account and of each guest that it claimed. It
+        reads no day record and no withhold record. The pages have the
+        caps and the cursor of the sends of a day (spec SS1 section
+        7.2).
+        """
+        owner = _instant_account(request)
+        if isinstance(owner, Response):
+            return owner
+        assert book is not None
+        owners = _owners_of(owner)
+        sends = book.sends_of(owners)
+        position = len(sends)
+        if before is not None:
+            if (not before.isascii() or not before.isdigit()
+                    or int(before) > len(sends)):
+                return Response(content=_BAD_CURSOR, status_code=400,
+                                media_type="application/json",
+                                headers=_NO_STORE)
+            position = int(before)
+        trials: list[dict] = []
+        points = 0
+        while position > 0:
+            row = _history_row(sends[position - 1])
+            more = sketches.point_count(row["strokes"])
+            if not sketches.page_has_room(
+                    taken=len(trials), points=points, more=more,
+                    entry_cap=limits.PAGE_ENTRY_CAP,
+                    point_cap=limits.POINT_CAP):
+                break
+            trials.append(row)
+            points += more
+            position -= 1
+        return JSONResponse(
+            {"total": len(sends),
+             "next_before": position if position > 0 else None,
+             "record": _record_value(book.record_of(owners)),
+             "trials": trials},
+            headers=_NO_STORE)
+
     @app.post("/api/instant/start")
     async def instant_start(request: Request) -> Response:
         """Make an instant trial, or give the open one of the caller."""

@@ -150,6 +150,40 @@ test("a guest plays with no account, then makes one and keeps the trial", async 
   expect(account.owner).toBe(username);
   expect(account.record.sent).toBe(1);
   expect(account.left_today).toBe(19);
+
+  // The trial of the guest is a result of the account (spec IM1 §24,
+  // ruling of 2026-12-07): Your results shows it, with no day.
+  const listed = await (await page.request.get("/api/instant/trials")).json();
+  expect(listed.total).toBe(1);
+  expect(listed.trials[0].status).toBe("settled");
+  await page.getByRole("link", { name: "Your results" }).first().click();
+  const stars = page
+    .getByRole("group", { name: "Your results, the oldest first" })
+    .getByRole("button");
+  await expect(stars).toHaveCount(1);
+  await expect(page.locator(".sky-star.is-instant")).toHaveCount(1);
+  await stars.first().focus();
+  await page.keyboard.press("Enter");
+  const plate = page.locator(".sky-plate");
+  await expect(plate).toContainText("Instant trial");
+  await expect(plate).toContainText(
+    `You beat ${Math.floor(listed.trials[0].p * 100 + 1e-9)}% of the photos`,
+  );
+  await expect(page.getByText(/Your record: 1 trial/)).toBeVisible();
+  // No instant trial makes a skill number.
+  await expect(
+    page.getByText(/after your first daily challenge result/),
+  ).toBeVisible();
+});
+
+test("a guest reads no page of the instant trials of an account", async ({
+  page,
+}) => {
+  await blockExternalHosts(page);
+  // With no session and no guest cookie: the constant 401.
+  const nobody = await page.request.get("/api/instant/trials");
+  expect(nobody.status()).toBe(401);
+  expect(await nobody.text()).toBe('{"detail":"unauthorized"}');
 });
 
 // Spec IM1 §10: the public page of a trial needs no session. The

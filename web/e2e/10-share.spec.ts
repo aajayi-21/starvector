@@ -29,7 +29,9 @@ test("a past result saves as an image from the results list", async ({
   expect(row).toBeDefined();
 
   await page.goto("/history");
-  const table = page.locator("section").filter({ hasText: "Every day" });
+  // The list of the results: its heading says "Every result" when the
+  // account has an instant trial (02-instant plays one).
+  const table = page.locator("section.days");
   const button = table
     .getByRole("button", { name: /^Share the result of .* as an image$/ })
     .first();

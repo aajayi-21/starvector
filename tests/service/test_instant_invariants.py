@@ -129,6 +129,8 @@ def test_no_daily_answer_changes_with_instant_trials_in_the_store(
     assert app.state.instant.tick() == played
     assert _as(app, "ade").get("/api/instant").json()["record"]["settled"] \
         == 3
+    # The read of the trials of an account changes no daily answer.
+    assert _as(app, "ade").get("/api/instant/trials").json()["total"] == 3
 
     assert _daily_answers(app) == before
     # A new server reads the store with the instant trials in it.

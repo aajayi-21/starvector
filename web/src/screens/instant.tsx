@@ -58,6 +58,7 @@ import { ChanceMeter } from "../ui/chance-meter";
 import { DayCode } from "../ui/code-cells";
 import { chanceLine, ordinal, percentBeaten } from "../ui/format";
 import { useGuestGate } from "../ui/guest-gate-context";
+import { RecordLine } from "../ui/instant-record";
 import {
   PlayFrame,
   PlayHead,
@@ -208,7 +209,7 @@ function InstantPlace(): React.JSX.Element {
             after you send, a photo is picked at random, and you see it and how
             close you came.
           </p>
-          <RecordLine view={data} />
+          <RecordLine record={data.record} />
         </>
       }
       foot={data.kind === "guest" ? <GuestInvitation /> : undefined}
@@ -240,24 +241,6 @@ function InstantPlace(): React.JSX.Element {
         </div>
       ) : null}
     </PlayMessage>
-  );
-}
-
-/** The instant record of the owner, in one line (spec IM1 §9). */
-function RecordLine(props: { view: InstantView }): React.JSX.Element | null {
-  const { record } = props.view;
-  if (record.sent === 0) {
-    return null;
-  }
-  const waiting = record.sent - record.settled;
-  return (
-    <p className="muted small instant-record">
-      Your record: {record.sent} {record.sent === 1 ? "trial" : "trials"}
-      {record.mean_p === null
-        ? ""
-        : `, ${percentBeaten(record.mean_p)}% on average`}
-      {waiting > 0 ? `, ${waiting} waiting for a photo` : ""}. Chance is 50%.
-    </p>
   );
 }
 
