@@ -39,21 +39,18 @@ test("the leaderboard serves the day's board and gates the skill board", async (
   // name (spec H1 §4), so the match starts at "You" and does not end there.
   await expect(panel.getByText(/^You/).first()).toBeVisible();
 
-  // One revealed day means nobody is near the 30-trial floor, so
-  // the skill board gates itself with no operator step. That is
-  // the correct state here and the populated board is proved by
-  // the component and unit tests.
+  // One revealed day gives each player a rank (spec SF1, ruling D1),
+  // on the declared spread until 30 players are on the board.
   const skill = await (
     await page.request.get(`${SERVER}/api/leaderboard/skill`)
   ).json();
-  expect(skill.active).toBe(false);
+  expect(skill.active).toBe(true);
+  expect(skill.provisional).toBe(true);
   await page.getByRole("tab", { name: "Skill ranking" }).click();
   await expect(page).toHaveURL(/board=skill/);
+  await expect(page.getByText(/^Provisional — fewer than 30/)).toBeVisible();
   await expect(
-    page.getByText(/starts once a player has sent 30 results/),
-  ).toBeVisible();
-  await expect(
-    page.getByText(/After 30 players reach 30 results/),
+    page.getByRole("heading", { name: "Ranked players" }),
   ).toBeVisible();
 });
 

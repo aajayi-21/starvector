@@ -141,30 +141,23 @@ describe("the leaderboard screen", () => {
     expect(first?.textContent).toMatch(/^\d+\.\d$/);
   });
 
-  it("tells a player below the floor where they stand", async () => {
+  it("says an equal board in words and gives no place", async () => {
+    // Spec SF1 ruling D5: a fitted spread of zero gives each player the
+    // middle place, thus Place is a dash and one line says why.
     const board = await api().getSkillLeaderboard();
-    const rows = board.rows.map((row, index) =>
-      index === 0
-        ? {
-            ...row,
-            player: "ade",
-            n: 12,
-            eligible: false,
-            shrunk: null,
-            expected_rank: null,
-            rank_low: null,
-            rank_high: null,
-          }
-        : row,
-    );
-    renderAt(SKILL, serving({ ...board, rows }));
+    renderAt(SKILL, serving({ ...board, equal: true }));
     expect(
-      await screen.findByText(/You've sent 12 of the 30 results/),
+      await screen.findByText(/do not tell the players apart/),
     ).toBeDefined();
-    expect(screen.getByText(/Until 30 results/)).toBeDefined();
+    const table = screen.getByTestId("ranked-table");
+    const places = Array.from(
+      table.querySelectorAll("tbody tr td:first-child"),
+    ).map((cell) => cell.textContent);
+    expect(places.length).toBeGreaterThan(0);
+    expect(places.every((text) => text === "—")).toBe(true);
   });
 
-  it("gates itself with the two floors from the wire", async () => {
+  it("gates itself until the first revealed day", async () => {
     const board = await api().getSkillLeaderboard();
     renderAt(
       SKILL,
@@ -174,16 +167,16 @@ describe("the leaderboard screen", () => {
         eligible_count: 0,
         rows: [],
         population: null,
+        report_population: null,
         variation: null,
         discovery: null,
       }),
     );
-    // The two floors, each said as what it is: results for each
-    // player, and players for the population.
     expect(
-      await screen.findByText(/starts once a player has sent 30 results/),
+      await screen.findByText(
+        /starts after the first daily challenge is revealed/,
+      ),
     ).toBeDefined();
-    expect(screen.getByText(/After 30 players reach 30 results/)).toBeDefined();
     expect(screen.queryByText("Ranked players")).toBeNull();
   });
 

@@ -147,7 +147,8 @@ describe("the funnel geometry", () => {
     const board = await makeMockApi({ today: TODAY }).getSkillLeaderboard();
     const geometry = funnelGeometry(board.rows, board.baseline_band, "ade");
     expect(geometry.points).toHaveLength(board.rows.length);
-    expect(geometry.points.some((point) => !point.eligible)).toBe(true);
+    // Spec SF1: one result gives a rank, thus each star is ranked.
+    expect(geometry.points.every((point) => point.eligible)).toBe(true);
     for (const point of geometry.points) {
       expect(point.x).toBeGreaterThanOrEqual(0);
       expect(point.x).toBeLessThanOrEqual(1);

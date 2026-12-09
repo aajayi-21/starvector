@@ -670,23 +670,34 @@ export interface DiscoveryReport {
 
 export interface SkillBoardView {
   /**
-   * Computed, not a switch: one eligible player turns the board on
+   * Computed, not a switch: one ranked player turns the board on
    * and a new deployment gates itself. Distinct from `provisional`,
    * which is the population's own state.
    */
   active: boolean;
   player_count: number;
+  /** The ranked players: each player with a revealed daily trial. */
   eligible_count: number;
-  /** Trials, per player. Membership stays here (2026-08-16). */
+  /** Trials for a rank: 1 (spec SF1, ruling D1). */
   eligibility_floor: number;
+  /** Trials for the variation and discovery reports: 30 (spec SF1 D2, D4). */
+  report_floor: number;
   /** The recomputed value, published as a report alone, or null. */
   recomputed_floor: number | null;
-  /** Eligible players, before the fit runs. A different quantity. */
+  /** Players the shrinkage fit reads before it runs. A different quantity. */
   fit_floor: number;
   provisional: boolean;
+  /**
+   * The shrinkage fit gave a spread of zero: each player holds the
+   * middle place, and the rows go by result count (spec SF1, D5).
+   */
+  equal: boolean;
   rows: SkillBoardRow[];
   baseline_band: BaselineBandPoint[];
+  /** The shrinkage fit, over each ranked player. */
   population: PopulationFit | null;
+  /** The fit beside `variation`, over the players at `report_floor`. */
+  report_population: PopulationFit | null;
   variation: VariationReport | null;
   discovery: DiscoveryReport | null;
   day?: string;
