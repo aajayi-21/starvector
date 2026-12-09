@@ -110,6 +110,56 @@ describe("the instant trial, for an account", () => {
     expect(view.record).toMatchObject({ sent: 1, settled: 1 });
   });
 
+  it("has the replay of the sketch at the result, and not before it (spec SS1 §6.1)", async () => {
+    const api = makeMockApi({ today: HARNESS_TODAY, instantPendingReads: 1 });
+    const { container } = renderAt("/instant", api);
+    await getCode();
+    drawOnCanvas(container);
+    expect(
+      screen.queryByRole("button", { name: "Replay your sketch" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    // The wait has the sketch as it is, with no control.
+    await screen.findByRole("region", { name: "Waiting for the photo" });
+    expect(
+      screen.queryByRole("button", { name: "Replay your sketch" }),
+    ).toBeNull();
+    await screen.findByRole(
+      "region",
+      { name: "Instant result" },
+      { timeout: 4000 },
+    );
+    // The replay stands in the panel of the sketch, where the canvas
+    // was, and the controls stand below it.
+    const panel = screen.getByRole("region", { name: "Sketch" });
+    expect(
+      within(panel).getByRole("img", { name: "Your sketch" }),
+    ).toBeDefined();
+    const again = within(panel).getByRole("button", {
+      name: "Replay your sketch",
+    });
+    fireEvent.click(again);
+    expect((again as HTMLButtonElement).disabled).toBe(false);
+    expect(
+      within(panel).getByRole("button", { name: "Save the replay as a GIF" }),
+    ).toBeDefined();
+    expect(container.querySelector('[data-testid="sketch-canvas"]')).toBeNull();
+  });
+
+  it("has no replay at the result of a send with words alone", async () => {
+    const api = quick();
+    renderAt("/instant", api);
+    await getCode();
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "a tall tree" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByRole("region", { name: "Instant result" });
+    expect(
+      screen.queryByRole("button", { name: "Replay your sketch" }),
+    ).toBeNull();
+  });
+
   it("waits for the pulse, then shows the result", async () => {
     const api = makeMockApi({ today: HARNESS_TODAY, instantPendingReads: 1 });
     const { container } = renderAt("/instant", api);

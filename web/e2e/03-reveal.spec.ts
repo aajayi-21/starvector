@@ -81,4 +81,11 @@ test("close and reveal over HTTP, then the results render", async ({
   // The sketch replays from the live stored submission.
   await expect(page.locator(".picture-frame canvas")).toHaveCount(1);
   await expect(page.getByText(/isn't stored on this device/)).toBeHidden();
+  // The controls of the replay are below the sketch (spec SS1 §6.1).
+  await expect(
+    page.getByRole("button", { name: "Replay your sketch" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Save the replay as a GIF" }),
+  ).toBeVisible();
 });

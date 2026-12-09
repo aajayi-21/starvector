@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef } from "react";
 
 import type { CssSize } from "./canvas";
 import { sizeBackingStore } from "./canvas";
-import { STROKE_WIDTH_PX } from "./core";
+import { STROKE_WIDTH_PX, strokeWidthFor } from "./core";
 import type { ReplayStroke, ReplayTimeline } from "./replay";
 import { drawReplayStrokes, replayTimeline, strokesAt } from "./replay";
 
@@ -33,6 +33,18 @@ export function AnimatedReplay(props: {
   play: number;
   /** Told when a replay starts and when it ends. */
   onPlaying?: (playing: boolean) => void;
+  /**
+   * What the picture is, for a reader who cannot see it. A replay
+   * with no label is an ornament: its screen names the sketch.
+   */
+  label?: string;
+  /**
+   * The line of the sketch. A panel of the app keeps the line of the
+   * drawing canvas, STROKE_WIDTH_PX at each size. A page that a share
+   * link opens gives `share`: the line has the same part of the side
+   * as in the scorer's render (strokeWidthFor).
+   */
+  line?: "screen" | "share";
 }): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -46,6 +58,8 @@ export function AnimatedReplay(props: {
   timelineRef.current = timeline;
   const onPlayingRef = useRef(props.onPlaying);
   onPlayingRef.current = props.onPlaying;
+  const shareLineRef = useRef(props.line === "share");
+  shareLineRef.current = props.line === "share";
   // The time of the replay that the canvas shows: the end when no
   // replay is in progress, thus a resize draws the finished sketch.
   const shownRef = useRef(Number.POSITIVE_INFINITY);
@@ -73,6 +87,7 @@ export function AnimatedReplay(props: {
           timelineRef.current,
           sizeRef.current,
           shownRef.current,
+          shareLineRef.current,
         );
       }
     });
@@ -93,7 +108,14 @@ export function AnimatedReplay(props: {
     const timeline = timelineRef.current;
     const show = (t: number) => {
       shownRef.current = t;
-      drawAt(context, strokes, timeline, sizeRef.current, t);
+      drawAt(
+        context,
+        strokes,
+        timeline,
+        sizeRef.current,
+        t,
+        shareLineRef.current,
+      );
     };
     if (timeline.totalMs === 0 || (props.play === 0 && reducedMotion())) {
       show(Number.POSITIVE_INFINITY);
@@ -144,6 +166,12 @@ export function AnimatedReplay(props: {
   return (
     <div
       ref={containerRef}
+      // The screen can give the ground an edge (styles/play.css).
+      className="replay-ground"
+      // A picture with a name, or an ornament with none.
+      {...(props.label === undefined
+        ? {}
+        : { role: "img", "aria-label": props.label })}
       style={{
         aspectRatio: "1 / 1",
         width: "100%",
@@ -166,6 +194,7 @@ function drawAt(
   timeline: ReplayTimeline,
   size: CssSize,
   t: number,
+  shareLine: boolean,
 ): void {
   context.clearRect(0, 0, size.width, size.height);
   drawReplayStrokes(
@@ -173,7 +202,7 @@ function drawAt(
     strokesAt(strokes, timeline, t),
     size.width,
     size.height,
-    STROKE_WIDTH_PX,
+    shareLine ? strokeWidthFor(size.width) : STROKE_WIDTH_PX,
     INK,
   );
 }

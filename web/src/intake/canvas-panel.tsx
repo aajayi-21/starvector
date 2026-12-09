@@ -59,6 +59,14 @@ export function CanvasPanel(props: {
   hint: string;
   /** What to draw, said in the empty canvas, under "Draw here". */
   emptyNote?: string;
+  /**
+   * After the result of an instant trial (spec SS1 §6.1): the picture
+   * that stands where the canvas was, and the controls that stand
+   * directly below it. The sketch is done, so no pointer draws. The
+   * controls are not on the line of the hint: that line is the last
+   * row of the workspace, far below the canvas when the side is tall.
+   */
+  replay?: { picture: React.ReactNode; controls: React.ReactNode };
 }): React.JSX.Element {
   const [erasing, setErasing] = useState(false);
   const [eraserScale, setEraserScale] = useState<number>(ERASER_SCALE_START);
@@ -143,18 +151,22 @@ export function CanvasPanel(props: {
         />
       </div>
       <div className="canvas-holder">
-        <SketchCanvas
-          doc={props.doc}
-          selection={props.selection}
-          mode={selecting ? "select" : eraserOn ? "erase" : "draw"}
-          colorIndex={props.colorIndex}
-          onCommitStroke={props.onCommitStroke}
-          onCommitErase={props.onCommitErase}
-          nextStrokeId={props.nextStrokeId}
-          onPickStroke={props.onPickStroke}
-          disabled={props.disabled}
-          eraserScale={eraserScale}
-        />
+        {props.replay === undefined ? (
+          <SketchCanvas
+            doc={props.doc}
+            selection={props.selection}
+            mode={selecting ? "select" : eraserOn ? "erase" : "draw"}
+            colorIndex={props.colorIndex}
+            onCommitStroke={props.onCommitStroke}
+            onCommitErase={props.onCommitErase}
+            nextStrokeId={props.nextStrokeId}
+            onPickStroke={props.onPickStroke}
+            disabled={props.disabled}
+            eraserScale={eraserScale}
+          />
+        ) : (
+          props.replay.picture
+        )}
         {empty && !props.disabled ? (
           <div className="canvas-empty">
             <p className="canvas-empty-here atlas" aria-hidden="true">
@@ -165,6 +177,7 @@ export function CanvasPanel(props: {
             )}
           </div>
         ) : null}
+        {props.replay?.controls}
       </div>
       <div className="canvas-foot">
         {eraserOn ? (
