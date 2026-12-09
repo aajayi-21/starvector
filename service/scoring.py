@@ -100,6 +100,7 @@ def _wire(config: ScoringConfig, config_path: str, data_root: Path,
         outline=outline_config(config), element=element_config(config),
         placement=placement_config(config), encoders=encoders,
         rule=config.commonness.correction_rule,
+        outline_background=config.commonness.outline_background,
         submission_mode=config.validation.submission_mode,
         clock=harness.default_clock,
         # Each weighted channel must have a table: the server scores

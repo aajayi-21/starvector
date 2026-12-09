@@ -1,8 +1,9 @@
 # Spec CC2 — the background set of the commonness tables
 
 **Status:** ruled 2026-12-09 (§11). This spec changes ruling O7 of spec
-CC1 (the background set of today). Build items CC2.1 and CC2.2 are next.
-CC2.3 follows the records of candidate A.
+CC1 (the background set of today). Build items CC2.1 and CC2.2 are built on branch
+`feat/background-set`, and §13 holds the records of candidate A.
+CC2.3 waits for the owner's word on those records.
 **Phase:** after the switch of the production server to the rule
 `image-mean-v1` on 2026-12-09 (spec CC1, ruling O9).
 **Architecture sections:** §13.2 (the background set), §23 (V5).
@@ -402,3 +403,108 @@ The owner ruled R1 to R9 on 2026-12-09.
   rule of today.
 - **R9 — spec CC1 O7.** When the owner adopts a candidate, ruling O7 of
   spec CC1 gets a dated note that names this spec.
+
+---
+
+## 12. Changes at build time
+
+- **A day reads in full or not at all.** §3.1 counts each send with no
+  row of the wired configuration. The build also counts its day, and
+  the command reads no send of such a day. A part of a day gives a
+  target column with a part of the sends of that target.
+- **The names of the counts.** `meta.json` gives these counts in
+  `not_read`:
+  - `days_of_a_different_status`, as in spec IB1.
+  - `days_of_a_different_preparation` and
+    `instant_sends_of_a_different_preparation`, keyed by the first eight
+    characters of the preparation. Spec IB1 named them
+    `days_of_a_different_lineage` and
+    `instant_sends_of_a_different_lineage`. A different scoring hash is
+    no longer a different group, thus the new name tells what the
+    group is.
+  - `days_with_a_missing_row`, `daily_sends_with_no_row`, and
+    `instant_sends_with_no_row`.
+  - `daily_sends_with_a_quarantine_record` and
+    `instant_sends_with_no_result`, as in spec IB1.
+
+  `rows_read` gives the count of `pinned` and `adjacent` rows, and
+  `candidate` tells if the run had the flag.
+- **The target columns come from the scores.** The command calculates
+  `beaten`, `tied`, and `D` at the target from the fused score of each
+  send. With a row, the self-check makes these counts equal to the
+  stored counts. A candidate run of a configuration with a row for each
+  send thus gives the bytes of the table with the self-check. A test
+  shows that equality on the frozen stores.
+- **The hash of the artifact** (`job_hash`) gets the key `candidate`
+  alone with the flag. Each artifact directory of spec IB1 keeps its
+  key.
+- **The frozen stores hold adjacent rows.** The day `2026-11-01` of each
+  frozen store has adjacent rows of the channels config (spec S1 R8).
+  With R1, a run with that config reads them, and the tests read twelve
+  daily sends where spec IB1 read eight. No frozen file changes.
+- **The selection of the dataset half.** The dataset half is each row of
+  the background set with no key prefix `synthetic://`. The generator of
+  source B writes that prefix. The constant `SYNTHETIC_KEY_PREFIX` of
+  `pipeline/commonness.py` holds it. `ensure_commonness_tables` makes
+  the second build. The function `build_commonness_tables` does not
+  change (§4.1).
+- **A required argument.** `ensure_commonness_tables` gets the argument
+  `outline_background` with no default value, as `rule`. A caller that
+  does not give it stops, thus a table of the full background set
+  cannot go to the key of a dataset table.
+- **A config check.** The value `"dataset"` with no synthetic half is a
+  config error: the dataset half is then the full background set, and
+  the field gives a new hash for the same tables.
+- **The meta file of the tables** gives `outline_background` when it is
+  `"dataset"`, and a read-back with a different value stops.
+
+---
+
+## 13. The records of candidate A, 2026-12-09
+
+The configs are `configs/scoring/prod-wit-mixed-cc2a.json` and
+`configs/scoring/prod-wit-photo-inst-sym-cc2a.json`. Each one is the
+config of today with `"outline_background": "dataset"` and a different
+tag. The mixed config has the scoring hash `8a2cf7cf` and the commonness
+hash `18802579`. The outline tables read 500 submissions, and the
+element tables 1,000. Each harness read the provider cache with no
+provider key, and no harness sent a `POST`.
+
+| Gate (§6) | Rule of today | Candidate A | Record |
+|---|---|---|---|
+| V1, first rank | 0.615 | 0.600 | `v1-prod-wit-photo-inst-sym-cc2a-b6635867` |
+| V1, first ten | 0.915 | 0.910 | the same |
+| V1, mean rank | 5.03 | 5.72 | the same |
+| V2, KS statistic | 0.0250 | 0.0227 | `v2-prod-wit-mixed-cc2a-f15d66b5` |
+| V3, monotone | yes | yes | `v3-prod-wit-mean-9f00fea0` |
+| V4, full holdout objective | 0.9002 | 0.9003 | `v4-prod-wit-mean-1160d676` |
+| V5, sketch alone | 0.1072 | 0.0267 | `v5-prod-wit-cc1-6728ef4f` |
+| V5, sketch with words | 0.0839 | 0.0337 | the same |
+
+The value of chance for V5 is 0.0129, and the line of CC1 ruling O2 is
+0.10.
+
+- **V5.** The two deviations go below the line of O2 for the first time.
+  The deviation of the sketch alone goes from 0.1072 to 0.0267.
+- **A limit of V5.** The null set of V5 is 500 FS-COCO sketches of the V2
+  split. The outline tables of candidate A read the 500 FS-COCO sketches
+  of the background split. The two sets are different sketches from one
+  dataset, thus a part of the decrease comes from that agreement. V5
+  does not show the bias of handwriting (§2).
+- **V1.** Of 200 pairs, candidate A is below the record of today by
+  three pairs at the first rank and by one pair in the first ten. Pair by
+  pair, 32 targets have a lower position, 23 a higher position, and 145
+  the same position. A sign test on the 55 changes gives p = 0.28. The
+  gate of R8 is "not below", thus candidate A is a miss of gate 1 as
+  ruled.
+- **The tail of V5.** V5 counts the images above three times the equal
+  share in the first ten of the background set itself. The count goes
+  from 66 to 68, and the most appearances of one image from 77 to 107.
+  The background set holds the 500 synthetic submissions, and their
+  rectangle sketches no longer enter the outline tables. The tail thus
+  measures sketches that a player does not make.
+- **V2, V3, V4.** No change of note. V4 gives the full weights 0.45,
+  0.45, and 0.10. The placement channel does not get the line of its
+  ablation, as with the rule of today.
+- **The image bias table** of the sends of the players (§3.2) waits for
+  the build on the server and the tables of candidate A there.

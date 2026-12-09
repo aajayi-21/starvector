@@ -1,0 +1,89 @@
+{
+  "ablations": [
+    {
+      "cost": 0.015256,
+      "holdout_objective": 0.885092,
+      "readable_trials": {
+        "source1": 150,
+        "source2": 300
+      },
+      "refit_weights": {
+        "element": 0.9,
+        "placement": 0.09999999999999998
+      },
+      "removed": "outline"
+    },
+    {
+      "cost": 0.071359,
+      "holdout_objective": 0.828989,
+      "readable_trials": {
+        "source1": 150,
+        "source2": 154
+      },
+      "refit_weights": {
+        "outline": 0.05,
+        "placement": 0.95
+      },
+      "removed": "element"
+    },
+    {
+      "cost": 0.000253,
+      "holdout_objective": 0.900095,
+      "readable_trials": {
+        "source1": 150,
+        "source2": 300
+      },
+      "refit_weights": {
+        "element": 0.5,
+        "outline": 0.5
+      },
+      "removed": "placement"
+    }
+  ],
+  "channel_set": [
+    "outline",
+    "element",
+    "placement"
+  ],
+  "code_version": "dev",
+  "commonness_config_hash": "18802579c0de852ef71393986b99794e3545d73847d5fefc0aea0217916ef233",
+  "commonness_contributors": {
+    "pool": {
+      "element": 1000,
+      "outline": 500,
+      "placement": 239
+    },
+    "union": {
+      "element": 1000,
+      "outline": 500,
+      "placement": 239
+    }
+  },
+  "created_at": "2026-12-09T22:52:43.119238+00:00",
+  "date": "",
+  "dev_only": false,
+  "fit_config_hash": "bd9c42c6a3a3ab7d3bab7f9f04468d6f8fc100bded44fad126a5990936485b5a",
+  "full_holdout_objective": 0.900348,
+  "full_weights": {
+    "element": 0.45,
+    "outline": 0.45,
+    "placement": 0.1
+  },
+  "generator_config_hash": "36469be1161497a9fcdf10a3152d7ef654869bc1dcd580dd6580143cb4808607",
+  "harness": "v4",
+  "harness_config_hash": "1160d676c6dd3284bed6636a1f5956800368c871ee47100daf05d4ca5aa5c070",
+  "index_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "notes": "",
+  "objective_basis": "mixed",
+  "placement_ablation_line": 0.01,
+  "placement_alive": true,
+  "placement_earns_its_place": false,
+  "placement_signal": 0.945235,
+  "preparation_version_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "reviewer": "",
+  "scoring_config_hash": "8a2cf7cf9db5c1333b376634407b92b81703984d6b95ca2456e82ef67804874f",
+  "synthetic_count": 300,
+  "synthetic_seed": 20260810,
+  "tag": "prod-wit-mean",
+  "verdict": "pending"
+}
