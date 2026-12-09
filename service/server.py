@@ -145,22 +145,26 @@ _BAD_PROOF = b'{"cause":"proof"}'
 # The gated skill board (spec M1 section 8). Two properties, each
 # load-bearing. It carries each field the view declares, thus a
 # screen that trusts the type reads no missing value while the
-# board is gated. And it carries the two floors, thus it holds no
+# board is gated. And it carries the floors, thus it holds no
 # number the wire does not give it - they are different
-# quantities, one counting a player's trials and one counting
-# eligible players. The floors come from the module that owns
-# them, thus one edit moves the board and the gate together.
+# quantities: the trials for a rank, the trials for the reports,
+# and the players a fit reads (spec SF1 section 4). The floors come
+# from the module that owns them, thus one edit moves the board and
+# the gate together.
 _SKILL_INACTIVE = json.dumps({
     "active": False,
     "player_count": 0,
     "eligible_count": 0,
-    "eligibility_floor": aggregate.REPORT_TRIAL_FLOOR,
+    "eligibility_floor": aggregate.RANK_TRIAL_FLOOR,
+    "report_floor": aggregate.REPORT_TRIAL_FLOOR,
     "recomputed_floor": None,
     "fit_floor": aggregate.FIT_PLAYER_FLOOR,
     "provisional": True,
+    "equal": False,
     "rows": [],
     "baseline_band": [],
     "population": None,
+    "report_population": None,
     "variation": None,
     "discovery": None,
 }, separators=(",", ":")).encode()
@@ -184,7 +188,8 @@ _SKILL_INACTIVE = json.dumps({
 # artifact - a divergence this comment records rather than
 # resolves.
 _OPERATOR_ONLY = ("scoring_config_hash", "preparation_version_id",
-                  "rank_seed", "day_check", "stopping_monitor", "format")
+                  "rank_seed", "day_check", "stopping_monitor", "format",
+                  "board_format")
 
 # Error lines of the password paths. A line names the record that
 # stopped a move and holds no password, no code, and no digest.
@@ -3238,10 +3243,11 @@ def create_app(service_config: ServiceConfig,
             prepared = store.read_json_or_none(rollup.skill_board_path(
                 data_root, active_hash))
             if prepared is not None \
-                    and prepared.get("format") != rollup.ROLLUP_FORMAT:
-                # A board of an earlier format holds no hit number and
-                # the scores of the clamp (spec AG1 section 6). It reads
-                # as not built until the next reveal or an assembly.
+                    and not rollup.skill_board_is_current(prepared):
+                # A board of an earlier format holds the scores of the
+                # clamp (spec AG1 section 6) or the trial floor (spec
+                # SF1 section 5). It reads as not built until the next
+                # reveal or an assembly.
                 prepared = None
         if prepared is None:
             return Response(content=_SKILL_INACTIVE, status_code=200,

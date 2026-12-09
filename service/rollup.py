@@ -40,6 +40,11 @@ _PAIR_FIELDS = ("player", "scoring_config_hash", "preparation_version_id",
 # are permanent, and not read.
 ROLLUP_FORMAT = 2
 
+# The format of the skill board alone (spec SF1, ruling D7). The first
+# board format ranks each player and has no trial floor. A board with
+# no board format is made again from the pairs, and the pairs stay.
+BOARD_FORMAT = 1
+
 # The band the funnel chart draws, at a ladder of trial counts.
 # The server owns it: the limit is a Layer 9 shape in the
 # no-change tier, and a second copy of it in a browser is what
@@ -255,16 +260,48 @@ def _band(counts: list[int], mu: float) -> list[dict[str, JsonValue]]:
     return rows
 
 
-def _row_order(row: dict) -> tuple:
-    """Eligible players by expected rank, then the others by trials.
+def skill_board_is_current(value: dict) -> bool:
+    """Tell if a stored skill board has the formats of this build.
 
-    One total sequence, thus two assemblies give equal bytes. The
-    ineligible run reads by trial count down, which puts the player
-    who is nearest the floor at its head.
+    A board of an earlier format reads as not built until the next
+    reveal or an assembly makes it again (spec SF1 section 5).
     """
-    if row["eligible"]:
+    return (value.get("format") == ROLLUP_FORMAT
+            and value.get("board_format") == BOARD_FORMAT)
+
+
+def _row_order(row: dict, equal: bool) -> tuple:
+    """Ranked players by expected rank, then the others by trials.
+
+    One total sequence, thus two assemblies give equal bytes. With a
+    fitted width of zero each rank is the middle, and the rows go by
+    trial count down (spec SF1, ruling D5): a sequence by expected
+    rank then reads the player identifiers alone.
+    """
+    if row["eligible"] and not equal:
         return (0, row["expected_rank"], row["player"])
     return (1, -row["n"], row["player"])
+
+
+def _fit_value(fit: aggregate.PopulationFit) -> dict[str, JsonValue]:
+    return {"mu": quantized(fit.mu), "tau": quantized(fit.tau),
+            "mu_spread": quantized(fit.mu_spread), "fitted": fit.fitted,
+            "halvings": fit.halvings}
+
+
+def _variation_value(points: list[aggregate.PopulationPoint],
+                     fit: aggregate.PopulationFit) -> dict[str, JsonValue]:
+    report = aggregate.variation_report(points, fit)
+    return {
+        "q_statistic": quantized(report.q_statistic),
+        "dof": report.dof,
+        "q_significance": quantized(report.q_significance),
+        "tau_low": quantized(report.tau_low),
+        "tau_high": (None if report.tau_high is None
+                     else quantized(report.tau_high)),
+        "tau_multiplicative": quantized(report.tau_multiplicative),
+        "prediction_low": quantized(report.prediction_low),
+        "prediction_high": quantized(report.prediction_high)}
 
 
 def skill_board_value(pairs: list[dict], *, scoring_hash: str,
@@ -273,61 +310,64 @@ def skill_board_value(pairs: list[dict], *, scoring_hash: str,
                       day_ranks: Sequence[float] = ()) -> dict[str, JsonValue]:
     """The skill board. Pure, and each reported number quantized.
 
-    Membership is the architecture's own floor of 30 trials and
-    stays there (the 2026-08-16 ruling). The recomputed floor rides
-    along as a report: it becomes larger as the population gets
-    tight, and at a width of 0.05 it asks for 401 trials, which in
-    a daily game is more than a year. A fairness floor that empties
-    its own board is not serving fairness, and the rank interval
-    holds the honesty for a player with a small trial count.
+    Each player with RANK_TRIAL_FLOOR trials or more gets a rank (spec
+    SF1, ruling D1). The expected rank puts a player with a small
+    trial count at the middle with a wide range, thus no trial floor
+    keeps a short run off the top. The floor of 30 moved the stop of
+    a player who stops after a good run to the 30th trial and did not
+    prevent it (spec SF1 section 3).
 
-    active is calculated and is not a switch: one eligible player
-    turns the board on, and provisional stands until the population
-    floor. A new deployment thus gates itself with no operator
-    step.
+    Two fits (ruling D2). The shrinkage fit reads each ranked player
+    and gives population, the steadied skill, and the ranks. The
+    report fit reads the players with REPORT_TRIAL_FLOOR trials or
+    more and gives report_population and variation: with each player,
+    players who stop after a good start make the variation report
+    fire in 42% of the no-skill seasons. The stopping monitor reads
+    each ranked player (ruling D3), and the discovery report reads the
+    report set (ruling D4).
 
-    Each player holds a row and the eligible players hold a rank
-    (ruling 17 of 2026-08-16). A player below the trial floor keeps
-    their skill number and their evidence value, because the two
-    read their own pair alone, and their shrunk value, expected
-    rank, and rank interval are None. The fit and the rank
-    simulation read the eligible set, thus to give an ineligible
-    player a rank moves the rank of each other player. The chart
-    plots each row and the ranked table reads the eligible ones:
-    that is what lets a player read the low-trial scatter as noise
-    (section 9) while membership stays at the floor.
+    active is calculated and is not a switch: one ranked player turns
+    the board on, and provisional stands until the shrinkage fit reads
+    FIT_PLAYER_FLOOR players. equal says the shrinkage fit gave a width
+    of zero, thus each player holds the middle rank and the board has
+    no top (ruling D5).
 
     Each row holds the hit number and the evidence of the two
     directions (spec AG1 section 4), and the board ranks by the skill
-    number alone (ruling D2b). day_check is the check of the day ranks
-    of the revealed days (section 5), which replaces the check on the
-    tails of the players. The operator reads it, as the baseline check
-    before it.
+    number alone (ruling D2b of spec AG1). day_check is the check of
+    the day ranks of the revealed days, which the operator reads.
     """
     usable = list(pairs)
     points = {pair["player"]: aggregate.population_point(
         pair["n"], pair["s_statistic"]) for pair in usable}
-    eligible = [pair for pair in usable
-                if pair["n"] >= aggregate.REPORT_TRIAL_FLOOR]
-    eligible_points = [points[pair["player"]] for pair in eligible]
-    fit = aggregate.fit_population(eligible_points)
+    ranked = [pair for pair in usable
+              if pair["n"] >= aggregate.RANK_TRIAL_FLOOR]
+    ranked_points = [points[pair["player"]] for pair in ranked]
+    report_set = {pair["player"] for pair in usable
+                  if pair["n"] >= aggregate.REPORT_TRIAL_FLOOR}
+    report_points = [points[player] for player in sorted(report_set)]
+    fit = aggregate.fit_population(ranked_points)
     body: dict[str, JsonValue] = {
         "scoring_config_hash": scoring_hash,
         "preparation_version_id": preparation_version_id,
         "format": ROLLUP_FORMAT,
+        "board_format": BOARD_FORMAT,
         "day": day,
         "created_at": created_at,
-        "active": len(eligible) >= 1,
+        "active": len(ranked) >= 1,
         "player_count": len(usable),
-        "eligible_count": len(eligible),
-        "eligibility_floor": aggregate.REPORT_TRIAL_FLOOR,
+        "eligible_count": len(ranked),
+        "eligibility_floor": aggregate.RANK_TRIAL_FLOOR,
+        "report_floor": aggregate.REPORT_TRIAL_FLOOR,
         "recomputed_floor": None,
         "fit_floor": aggregate.FIT_PLAYER_FLOOR,
-        "provisional": len(eligible) < aggregate.FIT_PLAYER_FLOOR,
+        "provisional": len(ranked) < aggregate.FIT_PLAYER_FLOOR,
+        "equal": False,
         "rank_seed": seed,
         "rank_sample_count": aggregate.RANK_SAMPLE_COUNT,
         "rows": [],
         "population": None,
+        "report_population": None,
         "variation": None,
         "day_check": None,
         "stopping_monitor": None,
@@ -340,44 +380,32 @@ def skill_board_value(pairs: list[dict], *, scoring_hash: str,
             "statistic": quantized(check.statistic),
             "significance": quantized(check.significance),
             "day_count": check.day_count}
-    if not eligible:
+    if not ranked:
         return body
     if (fit.fitted and fit.tau > 0.0
-            and len(eligible) >= aggregate.PUBLISHABLE_PLAYER_COUNT):
+            and len(ranked) >= aggregate.PUBLISHABLE_PLAYER_COUNT):
         body["recomputed_floor"] = aggregate.recomputed_trial_floor(fit.tau)
-    body["population"] = {
-        "mu": quantized(fit.mu), "tau": quantized(fit.tau),
-        "mu_spread": quantized(fit.mu_spread), "fitted": fit.fitted,
-        "halvings": fit.halvings}
-    # The ladder spans each plotted player and not the eligible run
-    # alone (ruling 17 of 2026-08-16). The band is what makes a
-    # low-trial outlier read as noise, thus it must span the trial
-    # counts where those players sit. A ladder that stops at
-    # the floor leaves the dots the chart exists for with nothing
-    # behind them.
+    body["population"] = _fit_value(fit)
+    body["equal"] = fit.tau == 0.0
+    # The ladder spans each plotted player (ruling 17 of 2026-08-16).
+    # The band is what makes a low-trial outlier read as noise, thus
+    # it must span the trial counts where those players sit.
     body["baseline_band"] = _band([pair["n"] for pair in usable], fit.mu)
-    if len(eligible) >= 2:
-        report = aggregate.variation_report(eligible_points, fit)
-        body["variation"] = {
-            "q_statistic": quantized(report.q_statistic),
-            "dof": report.dof,
-            "q_significance": quantized(report.q_significance),
-            "tau_low": quantized(report.tau_low),
-            "tau_high": (None if report.tau_high is None
-                         else quantized(report.tau_high)),
-            "tau_multiplicative": quantized(report.tau_multiplicative),
-            "prediction_low": quantized(report.prediction_low),
-            "prediction_high": quantized(report.prediction_high)}
-        monitor = aggregate.stopping_monitor(eligible_points, fit)
+    if len(report_points) >= 2:
+        report_fit = aggregate.fit_population(report_points)
+        body["report_population"] = _fit_value(report_fit)
+        body["variation"] = _variation_value(report_points, report_fit)
+    if len(ranked_points) >= 2:
+        monitor = aggregate.stopping_monitor(ranked_points, fit)
         body["stopping_monitor"] = {
             "player_count": monitor.player_count,
             "correlation": (None if monitor.correlation is None
                             else quantized(monitor.correlation))}
-    posteriors = [aggregate.posterior_normal(points[pair["player"]], fit)
-                  for pair in eligible]
+    posteriors = [aggregate.posterior_normal(point, fit)
+                  for point in ranked_points]
     ranks = aggregate.posterior_ranks(posteriors, seed=seed)
-    ranked = {pair["player"]: (posterior, rank) for pair, posterior, rank
-              in zip(eligible, posteriors, ranks)}
+    placed = {pair["player"]: (posterior, rank) for pair, posterior, rank
+              in zip(ranked, posteriors, ranks)}
     fixed_values, rows = [], []
     for pair in usable:
         point = points[pair["player"]]
@@ -386,8 +414,8 @@ def skill_board_value(pairs: list[dict], *, scoring_hash: str,
             unbiased=pair["n"] >= 2)
         evidence = aggregate.anytime_evidence(
             pair["n"], pair["s_statistic"], pair["t_statistic"])
-        posterior, rank = ranked.get(pair["player"], (None, None))
-        if rank is not None:
+        posterior, rank = placed.get(pair["player"], (None, None))
+        if pair["player"] in report_set:
             fixed_values.append(summary.evidence_p)
         rows.append({
             "player": pair["player"], "n": pair["n"],
@@ -404,7 +432,8 @@ def skill_board_value(pairs: list[dict], *, scoring_hash: str,
             "evidence_p": quantized(summary.evidence_p),
             "log_e_value": quantized(evidence.log_e_value),
             "anytime_significance": quantized(evidence.significance)})
-    rows.sort(key=_row_order)
+    equal = bool(body["equal"])
+    rows.sort(key=lambda row: _row_order(row, equal))
     body["rows"] = rows
     claim = aggregate.discovery_report(fixed_values)
     body["discovery"] = {
