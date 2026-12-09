@@ -205,9 +205,9 @@ width above zero makes ability from noise). D5 sets the copy.
   - `eligible_count` counts the ranked players, and each row has
     `eligible` set to `true`.
   - `eligibility_floor` is 1, the trial count for a rank.
-  - The new optional field `report_floor` is 30. The variation report
+  - The new field `report_floor` is 30. The variation report
     reads the players at or above it.
-  - The new optional field `equal` is `true` when the shrinkage fit gives
+  - The new field `equal` is `true` when the shrinkage fit gives
     `τ = 0`.
 - **Public database.** No change. The example query "players with 30
   trials or more" (`service/public.py:1173`) is an example and stays.
@@ -331,3 +331,26 @@ Each item is one commit, green and Vale-clean on the touched prose.
   accounts made in bulk on a board with no shrinkage. This spec does not
   touch the daily board.
 - **The hit number on the board.** Spec AG1, D2b.
+
+## 12. Changes at build time
+
+- **`report_population`.** The board holds the report fit as a field of
+  its own, adjacent to `variation`. The `Spread between players` row
+  reads it, thus the value and its interval come from one fit.
+- **The new fields are required on the wire.** `report_floor`, `equal`,
+  and `report_population` are in each board. The board is a cache, and
+  a board of an earlier format reads as not built (D7), thus no reader
+  gets a board with no such fields. No stored record changes.
+- **`skill_board_is_current`.** The name `board_is_current` is the check
+  of the daily board, thus the check of the skill board formats has a
+  name of its own.
+- **`eligible_trial_floor` goes.** No membership floor is recomputed.
+  `recomputed_trial_floor` stays as a report.
+- **Two strings that §6 did not give.** With no player at 30 trials, the
+  `All players` section says `The spread between players is measured
+  from players with 30 results or more. Nobody has that many yet.` The
+  line of the discovery report does not show when it tested no player.
+  Before, the section said `differ by about —` and `0 of 0 players`.
+- **The browser end-to-end tests did not run.** Their web server builds
+  `web/dist`, which is the deploy build. The component tests and a check
+  in the sandbox server cover the screen.

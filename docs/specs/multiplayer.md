@@ -295,6 +295,13 @@ stays because §17 asks for it. When the estimate is publishable at
 200 players, the floor is recomputed as the trial count at which
 the shrinkage weight gets to one half, which is about `1/τ̂²`.
 
+*Note, 2026-12-09 (spec SF1):* the rank has no trial floor. Each
+player with one revealed daily trial gets a rank. The rulings of
+2026-08-15 (ruling 9) and 2026-08-16 that keep the floor are reversed
+for the ranked set. The floor of 30 stays for the variation report and
+the discovery report. The recomputed value is a report and gates
+nothing.
+
 ### Reporting the variation
 
 Four numbers, no verdict:

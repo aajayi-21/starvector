@@ -393,7 +393,7 @@ the door for the players of today (§10.3).
 | use a table of passwords from a different site | The same caps. The 12-character minimum and the table of usual passwords remove the weak ones. |
 | read a copy of the store or its backup and attack the digests offline | Argon2id with a salt for each digest, and the pepper, which is not in the copy. |
 | learn which usernames have an account | Sign-in and recovery give one answer and use equal time (§9.3). A username shows on the boards by ruling 3, thus the username is not a secret. The password is the one secret. |
-| make accounts in bulk | The sign-up caps of §9.2, and the operator's `signup` switch (§10.2). The skill board needs 30 trials (spec M1 §6), and the daily board needs 3 played days (§9.5). |
+| make accounts in bulk | The sign-up caps of §9.2, and the operator's `signup` switch (§10.2). The skill board ranks each account from one trial, and the expected rank holds accounts made in bulk to 5% of the top 10 at 21% of the board (spec SF1 §3). The daily board needs 3 played days (§9.5). |
 | show as a different player | The folded shape of §4.2, and the rule that a name is permanent. |
 | get a code from the operator for the account of a different player | The hold and the notice of §6.1. |
 | use a cookie that a different site sends | `SameSite=Lax`, `HttpOnly`, and `Secure` on the session cookie (spec M1 §4), and the `Origin` check of §8. |
