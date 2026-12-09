@@ -5,8 +5,9 @@ import type { Api } from "../../src/api/client";
 import { makeMockApi } from "../../src/api/mock";
 import { luckSentence } from "../../src/screens/history";
 import { SKY_DAYS } from "../../src/sky/core";
+import { calendarOf, resultsOf } from "../../src/sky/results";
 import { makeDayNames } from "../../src/ui/day-names";
-import { median } from "../../src/ui/format";
+import { formatInstant, median, ordinal } from "../../src/ui/format";
 import { HARNESS_TODAY, renderAt } from "./harness";
 
 const pct = (p: number): string => `${Math.floor(p * 100 + 1e-9)}%`;
@@ -310,6 +311,426 @@ describe("the Your results screen", () => {
     };
     renderAt("/history", api);
     expect(await screen.findByText("No results yet")).toBeDefined();
+  });
+});
+
+// Spec IM1 §24, owner ruling of 2026-12-07: the instant trials of an
+// account stand in the sky with its days, a star of a trial shows what
+// a star of a day shows, and a filter picks the mode and the dates.
+describe("instant trials in Your results", () => {
+  const SKY = "Your results as a sky of your sketches";
+  const MIXED = "Your results, the oldest first";
+  const DAYS = "Your days, the oldest first";
+
+  /** The mock world with `count` instant trials: the newest one waits. */
+  function world(count: number) {
+    const options = { today: HARNESS_TODAY, instantHistory: count };
+    return { api: makeMockApi(options), twin: makeMockApi(options) };
+  }
+
+  /** The days and each trial of a mock world, as the server gives them. */
+  async function facts(twin: Api) {
+    const view = await twin.getHistory();
+    const trials = [];
+    let cursor: number | undefined;
+    for (;;) {
+      const page = await twin.getInstantTrials(cursor);
+      trials.push(...page.trials);
+      if (page.next_before === null) {
+        break;
+      }
+      cursor = page.next_before;
+    }
+    const settled = trials.filter((row) => row.status === "settled");
+    return { view, trials, settled };
+  }
+
+  const starsOf = (sky: HTMLElement, name: string): HTMLElement[] =>
+    within(within(sky).getByRole("group", { name })).getAllByRole("button");
+
+  it("holds the days and the settled trials in one sky", async () => {
+    const { api, twin } = world(6);
+    const { view, settled } = await facts(twin);
+    expect(settled).toHaveLength(5);
+    renderAt("/history", api);
+    const sky = await screen.findByRole("region", { name: SKY });
+    // One star for each day and each settled trial. The trial that
+    // waits for its photo has no star.
+    expect(starsOf(sky, MIXED)).toHaveLength(view.days.length + 5);
+    expect(sky.querySelectorAll(".sky-star.is-instant")).toHaveLength(5);
+    expect(sky.querySelectorAll('[data-kind="day"]')).toHaveLength(
+      view.days.length,
+    );
+    expect(screen.getByText(/A diamond is an instant trial/)).toBeDefined();
+    // The sketch of a trial comes in its row: no read of a day for it.
+    await waitFor(() =>
+      expect(sky.querySelectorAll("[data-sky-fig]").length).toBeGreaterThan(
+        view.days.length,
+      ),
+    );
+    // The star of a trial says the date, the time, and the result.
+    const newest = settled[0];
+    const star = within(sky).getByRole("button", {
+      name: `Instant trial, ${formatInstant(newest?.received_at ?? "")}: ${pct(newest?.p ?? 0).slice(0, -1)} percent`,
+    });
+    expect(star.dataset.hover).toBe(
+      `${formatInstant(newest?.received_at ?? "")} · ${pct(newest?.p ?? 0)}`,
+    );
+  });
+
+  it("keeps the halo and the label of the best result on a day", async () => {
+    const base = makeMockApi({ today: HARNESS_TODAY });
+    const view = await base.getHistory();
+    // The sky reads its days from the oldest: of two equal results, the
+    // older one has the halo.
+    const best = [...view.days]
+      .reverse()
+      .reduce((top, row) => (row.p > top.p ? row : top));
+    // One instant trial with a result above each day: each photo beaten.
+    const api: Api = {
+      ...base,
+      getInstantTrials: () =>
+        Promise.resolve({
+          total: 1,
+          next_before: null,
+          record: { sent: 1, settled: 1, mean_p: 1, hit_number: 3.1 },
+          trials: [
+            {
+              date: "2026-08-10",
+              trial_id: "a".repeat(32),
+              trial_code: "TOPTOP",
+              received_at: "2026-08-10T12:00:00+00:00",
+              status: "settled",
+              p: 1,
+              trial: {
+                p: 1,
+                decoy_count: 239,
+                beaten: 239,
+                tied: 0,
+                target_rank: 1,
+              },
+              strokes: [],
+            },
+          ],
+        }),
+    };
+    renderAt("/history", api);
+    const sky = await screen.findByRole("region", { name: SKY });
+    const halo = sky.querySelectorAll(".sky-star.is-best");
+    expect(halo).toHaveLength(1);
+    expect(halo[0]?.getAttribute("data-kind")).toBe("day");
+    const name = makeDayNames("22:00").short(best.day);
+    expect(sky.querySelector('[data-sky="date-best"]')?.textContent).toBe(
+      `${name}, ${pct(best.p)}`,
+    );
+    // The numbers read days alone (spec IM1 §4 and §9).
+    const figure = screen.getByText("Best result").closest("div");
+    expect(figure?.textContent).toContain(pct(best.p));
+    expect(figure?.textContent).not.toContain("100%");
+    expect(screen.getByText(/Based on \d+ results?\./).textContent).toContain(
+      `Based on ${view.skill?.n} `,
+    );
+  });
+
+  it("opens an instant trial with the words of a day", async () => {
+    const { api, twin } = world(6);
+    const { settled } = await facts(twin);
+    const row = settled[1];
+    if (row === undefined || row.trial === null || row.p === null) {
+      throw new Error("the mock world has no settled trial");
+    }
+    renderAt("/history", api);
+    const sky = await screen.findByRole("region", { name: SKY });
+    const plate = within(sky).getByRole("complementary", {
+      name: "The chosen result",
+    });
+    expect(plate.textContent).toBe("");
+    fireEvent.click(
+      within(sky).getByRole("button", {
+        name: new RegExp(
+          `^Instant trial, ${formatInstant(row.received_at ?? "")}: `,
+        ),
+      }),
+    );
+    expect(within(plate).getByText("Instant trial")).toBeDefined();
+    expect(within(plate).getByText(row.trial_code)).toBeDefined();
+    expect(
+      within(plate).getByText(
+        (_, node) =>
+          node?.tagName === "P" &&
+          node.textContent === `You beat ${pct(row.p ?? 0)} of the photos`,
+      ),
+    ).toBeDefined();
+    expect(
+      within(plate).getByRole("img", { name: /Guessing averages 50%/ }),
+    ).toBeDefined();
+    expect(
+      within(plate).getByText(
+        `${ordinal(row.trial.target_rank)} of ${row.trial.decoy_count + 1} photos`,
+      ),
+    ).toBeDefined();
+    // The mock world is a test season: a trial has no public page.
+    expect(within(plate).queryByRole("link")).toBeNull();
+    expect(
+      within(plate).getByRole("button", { name: "Close this trial" }),
+    ).toBeDefined();
+    // The steps go through the results of the two modes.
+    expect(
+      within(plate).getByRole("button", { name: "The result before" }),
+    ).toBeDefined();
+    expect(screen.queryByText(/good|bad|well done/i)).toBeNull();
+  });
+
+  it("links an opened trial to its public page in a season with one", async () => {
+    const { api: base, twin } = world(3);
+    const { settled } = await facts(twin);
+    const row = settled[0];
+    const api: Api = {
+      ...base,
+      getAbout: async () => ({
+        ...(await base.getAbout()),
+        test_season: false,
+      }),
+    };
+    renderAt("/history", api);
+    const sky = await screen.findByRole("region", { name: SKY });
+    const stars = sky.querySelectorAll<HTMLElement>(".sky-star.is-instant");
+    fireEvent.click(stars[stars.length - 1] as HTMLElement);
+    const link = (await within(sky).findByRole("link", {
+      name: "Photo and details",
+    })) as HTMLAnchorElement;
+    expect(link.href).toContain(`/t/${row?.date}/${row?.trial_id}`);
+    // The list has the same address for the trial.
+    const listed = within(
+      screen.getAllByTestId("instant-row")[0] as HTMLElement,
+    ).getByRole("link", { name: "Details" }) as HTMLAnchorElement;
+    expect(listed.href).toContain(`/t/${row?.date}/${row?.trial_id}`);
+  });
+
+  it("filters by the mode, in the address, and moves no number", async () => {
+    const { api, twin } = world(6);
+    const { view } = await facts(twin);
+    const plain = renderAt("/history", api);
+    await screen.findByRole("region", { name: SKY });
+    const numbers = (): string =>
+      (screen.getByText("Skill number").closest("section") as HTMLElement)
+        .textContent ?? "";
+    const unfiltered = numbers();
+    expect(unfiltered).toContain(view.skill?.theta.toFixed(2));
+    plain.unmount();
+
+    renderAt("/history?kind=instant", world(6).api);
+    const sky = await screen.findByRole("region", { name: SKY });
+    const filter = within(sky).getByRole("navigation", {
+      name: "Which results show",
+    });
+    expect(
+      within(filter)
+        .getByRole("link", { name: "Instant" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      within(filter)
+        .getByRole("link", { name: "Both" })
+        .getAttribute("aria-current"),
+    ).toBeNull();
+    // The sky and the list hold instant trials alone.
+    expect(starsOf(sky, MIXED)).toHaveLength(5);
+    expect(sky.querySelectorAll('[data-kind="day"]')).toHaveLength(0);
+    const list = screen.getByText("Every result").closest("section");
+    expect(list?.querySelectorAll("tbody tr")).toHaveLength(6);
+    expect(screen.getAllByTestId("instant-row")).toHaveLength(5);
+    expect(
+      within(screen.getByTestId("waiting-row")).getByText(
+        "Waiting for a photo",
+      ),
+    ).toBeDefined();
+    // The filter governs what shows, and no number.
+    expect(numbers()).toBe(unfiltered);
+
+    // A press on a mode changes the sky.
+    fireEvent.click(within(filter).getByRole("link", { name: "Daily" }));
+    await waitFor(() =>
+      expect(starsOf(sky, DAYS)).toHaveLength(view.days.length),
+    );
+    expect(sky.querySelectorAll(".sky-star.is-instant")).toHaveLength(0);
+    expect(screen.queryAllByTestId("instant-row")).toHaveLength(0);
+    expect(screen.queryByTestId("waiting-row")).toBeNull();
+    expect(
+      within(filter)
+        .getByRole("link", { name: "Daily" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(numbers()).toBe(unfiltered);
+  });
+
+  it("filters by a range of dates", async () => {
+    const { api, twin } = world(8);
+    const { view, trials } = await facts(twin);
+    const all = resultsOf(
+      view.days,
+      trials,
+      calendarOf(makeDayNames("22:00"), "22:00"),
+    );
+    const from = all[Math.floor(all.length / 2)]?.date as string;
+    const expected = all.filter((result) => result.date >= from).length;
+    expect(expected).toBeGreaterThan(0);
+    expect(expected).toBeLessThan(all.length);
+
+    renderAt(`/history?from=${from}`, api);
+    const sky = await screen.findByRole("region", { name: SKY });
+    expect(starsOf(sky, MIXED)).toHaveLength(expected);
+    // `All dates` takes the range away.
+    fireEvent.click(within(sky).getByRole("button", { name: "All dates" }));
+    await waitFor(() => expect(starsOf(sky, MIXED)).toHaveLength(all.length));
+    expect(
+      (
+        within(sky).getByRole("button", {
+          name: "All dates",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+
+    // A date of the calendar is the last date shown.
+    fireEvent.click(within(sky).getByRole("button", { name: /^To / }));
+    const calendar = within(sky).getByRole("dialog", { name: "Pick a day" });
+    const dates = calendar.querySelectorAll<HTMLElement>(
+      "button.day-calendar-day",
+    );
+    expect(dates.length).toBeGreaterThan(0);
+    fireEvent.click(dates[0] as HTMLElement);
+    await waitFor(() =>
+      expect(sky.querySelectorAll("[data-sky-star]").length).toBeLessThan(
+        all.length,
+      ),
+    );
+    expect(sky.querySelectorAll("[data-sky-star]").length).toBeGreaterThan(0);
+    expect(within(sky).queryByRole("dialog")).toBeNull();
+  });
+
+  it("says when the filter shows no result, and shows each one again", async () => {
+    const view = await makeMockApi({ today: HARNESS_TODAY }).getHistory();
+    // An account with days and no instant trial.
+    renderAt("/history?kind=instant");
+    expect(
+      await screen.findAllByText("No results match this filter."),
+    ).toHaveLength(2);
+    expect(screen.queryByText("No results yet")).toBeNull();
+    // The numbers stay.
+    expect(
+      screen.getByText(view.skill?.theta.toFixed(2) as string),
+    ).toBeDefined();
+    expect(screen.getByTestId("hit-number")).toBeDefined();
+    fireEvent.click(screen.getByRole("link", { name: "Show all results" }));
+    const sky = await screen.findByRole("region", { name: SKY });
+    await waitFor(() =>
+      expect(starsOf(sky, DAYS)).toHaveLength(view.days.length),
+    );
+  });
+
+  it("says `No results yet` with no day and no settled trial alone", async () => {
+    const empty = { days: [], not_scored: [], skill: null };
+    // One trial, and it waits for its photo: no result.
+    const waiting: Api = {
+      ...world(1).api,
+      getHistory: () => Promise.resolve(empty),
+    };
+    const first = renderAt("/history", waiting);
+    expect(await screen.findByText("No results yet")).toBeDefined();
+    expect(screen.getByTestId("waiting-note").textContent).toMatch(
+      /waiting for its photo/,
+    );
+    first.unmount();
+
+    // Two settled trials and no day: the sky of the trials.
+    const trials: Api = {
+      ...world(3).api,
+      getHistory: () => Promise.resolve(empty),
+    };
+    renderAt("/history", trials);
+    const sky = await screen.findByRole("region", { name: SKY });
+    expect(starsOf(sky, MIXED)).toHaveLength(2);
+    expect(screen.queryByText("No results yet")).toBeNull();
+    // No instant trial makes a skill number or a best result.
+    expect(
+      screen.getByText(/after your first daily challenge result/),
+    ).toBeDefined();
+    expect(sky.querySelectorAll(".sky-star.is-best")).toHaveLength(0);
+    expect(screen.queryByTestId("hit-number")).toBeNull();
+  });
+
+  it("states the instant record in its own block", async () => {
+    const { api, twin } = world(6);
+    const record = (await twin.getInstantTrials()).record;
+    renderAt("/history", api);
+    const block = (
+      await screen.findByRole("heading", { name: "Instant trials" })
+    ).closest("section") as HTMLElement;
+    expect(block.textContent).toContain(
+      `Your record: 6 trials, ${pct(record.mean_p ?? 0)} on average, 1 waiting for a photo. Chance is 50%.`,
+    );
+    // An account with no instant trial has no such block.
+    const plain = renderAt("/history");
+    await within(plain.container).findByText("Skill number");
+    expect(
+      within(plain.container).queryByRole("heading", {
+        name: "Instant trials",
+      }),
+    ).toBeNull();
+  });
+
+  it("reads the pages that the sky can hold, and more for the list", async () => {
+    const { api: base, twin } = world(80);
+    const { view } = await facts(twin);
+    let reads = 0;
+    const api: Api = {
+      ...base,
+      getInstantTrials: (before?: number) => {
+        reads += 1;
+        return base.getInstantTrials(before);
+      },
+    };
+    renderAt("/history", api);
+    const sky = await screen.findByRole("region", { name: SKY });
+    // The mock gives 12 trials a page. Six pages hold the 60 results
+    // that the sky can hold; the seventh page is not read.
+    expect(reads).toBe(6);
+    // Each mode keeps its half of the sky when it has that many.
+    const days = sky.querySelectorAll('[data-kind="day"]').length;
+    expect(days).toBeGreaterThan(0);
+    expect(starsOf(sky, MIXED)).toHaveLength(SKY_DAYS);
+    expect(sky.querySelectorAll(".sky-star.is-instant")).toHaveLength(
+      SKY_DAYS - days,
+    );
+    // The caption of the sky and the caption of the chart say it.
+    expect(
+      screen.getAllByText(new RegExp(`your latest ${SKY_DAYS} results`)),
+    ).toHaveLength(2);
+    const list = screen
+      .getByText("Every result")
+      .closest("section") as HTMLElement;
+    expect(list.querySelectorAll("tbody tr")).toHaveLength(12);
+    const more = within(list).getByRole("button", { name: "Show more" });
+    fireEvent.click(more);
+    expect(list.querySelectorAll("tbody tr")).toHaveLength(36);
+    fireEvent.click(more);
+    fireEvent.click(more);
+    expect(list.querySelectorAll("tbody tr")).toHaveLength(84);
+    expect(reads).toBe(6);
+    // One more step is beyond the trials that are in: the last page
+    // comes, and the list holds each day and each trial.
+    fireEvent.click(more);
+    await waitFor(() => expect(reads).toBe(7));
+    await waitFor(() =>
+      expect(list.querySelectorAll("tbody tr")).toHaveLength(
+        80 + view.days.length + view.not_scored.length,
+      ),
+    );
+    expect(
+      within(list).queryByRole("button", { name: "Show more" }),
+    ).toBeNull();
+    // The sky did not change: it held the latest results before.
+    expect(starsOf(sky, MIXED)).toHaveLength(SKY_DAYS);
   });
 });
 

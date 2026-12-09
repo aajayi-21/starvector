@@ -219,7 +219,10 @@ def test_a_guest_gets_the_constant_401_on_each_daily_path(tmp_path) -> None:
              ("get", "/api/leaderboard/skill"), ("get", "/api/sends"),
              ("get", "/api/submission"), ("get", "/api/reveal"),
              ("post", "/api/submission"), ("post", "/api/day/start"),
-             ("get", "/api/sessions"), ("get", "/api/days")]
+             ("get", "/api/sessions"), ("get", "/api/days"),
+             # The trials with their sketches are for an account (spec
+             # IM1 section 24, ruling of 2026-12-07).
+             ("get", "/api/instant/trials")]
     for method, path in paths:
         answer = getattr(client, method)(path)
         assert answer.status_code == 401, path
@@ -293,6 +296,12 @@ def test_a_sign_up_claims_the_guest_of_its_browser(tmp_path) -> None:
     assert view["day_cap"] == 20 and view["left_today"] == 18
     path = f"/api/instant/{first['date']}/{first['trial_id']}"
     assert client.get(path).json()["status"] == "settled"
+    # The account reads the trials of its guest, the newest first.
+    listed = client.get("/api/instant/trials").json()
+    assert listed["total"] == 2 and listed["record"] == view["record"]
+    assert [row["trial_id"] for row in listed["trials"]] == [
+        second["trial_id"], first["trial_id"]]
+    assert all(row["trial"]["p"] == row["p"] for row in listed["trials"])
 
 
 def test_the_token_of_a_claimed_guest_opens_nothing(tmp_path) -> None:

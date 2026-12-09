@@ -271,6 +271,28 @@ describe("guest play", () => {
     expect(calls).toEqual([]);
   });
 
+  // Spec IM1 §24, ruling of 2026-12-07: the instant trials of Your
+  // results are for an account. A guest has no such screen, and no
+  // screen of a guest reads that path.
+  it("reads no page of instant trials for a guest", async () => {
+    let reads = 0;
+    const base = quick({ signedIn: false, guest: true });
+    const api: Api = {
+      ...base,
+      getInstantTrials: (before?: number) => {
+        reads += 1;
+        return base.getInstantTrials(before);
+      },
+    };
+    for (const path of ["/history", "/history?kind=instant", "/instant"]) {
+      const view = renderAt(path, api);
+      expect(await screen.findByText("Playing as a guest")).toBeDefined();
+      expect(screen.queryByText("Your results")).toBeNull();
+      view.unmount();
+    }
+    expect(reads).toBe(0);
+  });
+
   it("invites a guest to make an account after a result", async () => {
     const api = quick({ signedIn: false, guest: true });
     const { container } = renderAt("/instant", api);

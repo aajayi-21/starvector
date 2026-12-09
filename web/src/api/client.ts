@@ -21,6 +21,7 @@ import type {
   InstantOpen,
   InstantReceipt,
   InstantTrial,
+  InstantTrialsPage,
   InstantView,
   LeaderboardView,
   MeView,
@@ -75,6 +76,12 @@ export interface InstantApi {
     record: WireRecord,
   ): Promise<InstantReceipt>;
   getInstantTrial(date: string, trialId: string): Promise<InstantTrial>;
+  /**
+   * The instant trials of an account, the newest first, each with its
+   * sketch (spec IM1 §24). An account alone is the caller: a guest gets
+   * the constant 401. `before` is the cursor of an earlier page.
+   */
+  getInstantTrials(before?: number): Promise<InstantTrialsPage>;
   /**
    * The public page of one settled trial (spec IM1 §10). No identity:
    * each reader gets it, and the constant 404 for a trial that is not

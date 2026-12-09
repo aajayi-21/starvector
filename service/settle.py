@@ -413,6 +413,17 @@ def pending_value(send: instant_store.SendRecord) -> dict[str, JsonValue]:
 _TRIAL_NAMES = ("p", "decoy_count", "beaten", "tied", "target_rank")
 
 
+def trial_value(result: instant_store.ResultRecord) -> dict[str, JsonValue]:
+    """The trial score and the counts of one stored result.
+
+    A function of the stored row alone: the keys are `p`,
+    `decoy_count`, `beaten`, `tied`, and `target_rank`. It holds no
+    cutoff and no hit mark (rule I2).
+    """
+    row: Mapping[str, JsonValue] = result.row  # type: ignore[assignment]
+    return {name: row[name] for name in _TRIAL_NAMES}
+
+
 def result_value(start: instant_store.StartRecord,
                  send: instant_store.SendRecord,
                  result: instant_store.ResultRecord,
@@ -433,7 +444,7 @@ def result_value(start: instant_store.StartRecord,
         "received_at": send.received_at,
         "settled_at": result.settled_at,
         "target_id": result.target_id,
-        "trial": {name: row[name] for name in _TRIAL_NAMES},
+        "trial": trial_value(result),
         "report": row["report"],
         "pick": {
             "beacon_chain": send.beacon_chain,

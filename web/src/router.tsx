@@ -44,6 +44,7 @@ import { SendsScreen } from "./screens/sends";
 import { TodayScreen } from "./screens/today";
 import { TrialScreen } from "./screens/trial";
 import { WelcomeScreen } from "./screens/welcome";
+import { labelMidnight } from "./ui/day-calendar";
 import { SiteFooter } from "./ui/footer";
 import { GuestGateContext } from "./ui/guest-gate-context";
 import { InstallHint } from "./ui/install-hint";
@@ -52,6 +53,7 @@ import { TabBar, TopBar } from "./ui/nav";
 import { OfflineBanner } from "./ui/offline-banner";
 import { OperatorCodeNotice } from "./ui/operator-code-notice";
 import { PlayFrame, PlayHow, PlaySwitch } from "./ui/play-switch";
+import type { HistorySearch } from "./ui/results-filter";
 import { BLEED_PATHS, isPublicPath, NO_FOOTER_PATHS } from "./ui/site-links";
 
 /**
@@ -274,6 +276,17 @@ const historyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/history",
   component: HistoryScreen,
+  validateSearch: (search: Record<string, unknown>): HistorySearch => ({
+    ...(search.kind === "daily" || search.kind === "instant"
+      ? { kind: search.kind }
+      : {}),
+    ...(typeof search.from === "string" && labelMidnight(search.from) !== null
+      ? { from: search.from }
+      : {}),
+    ...(typeof search.to === "string" && labelMidnight(search.to) !== null
+      ? { to: search.to }
+      : {}),
+  }),
 });
 
 /** The part of the leaderboard, and the revealed day of its day board. */

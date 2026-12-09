@@ -567,6 +567,7 @@ row                       the trial row of spec S1
 | `POST /api/instant/start` | an owner | Makes a trial or gives the open one. |
 | `POST /api/instant/<date>/<trial_id>/send` | the owner of the trial | Stores the send and gives the receipt. |
 | `GET /api/instant/<date>/<trial_id>` | the owner of the trial | Pending, or the result (§5.5). |
+| `GET /api/instant/trials` | an account | The instant trials of the account, the newest first, page by page, each with its result and its sketch (§24, ruling of 2026-12-07). |
 | `GET /api/instant/head` | each reader | The head of the chain (§11). |
 | `GET /api/trial/<date>/<trial_id>` | each reader | The public page data (§10). |
 
@@ -1111,3 +1112,64 @@ IM1.2.
   trial screen adds a `robots` tag while it shows, and the server keeps
   the header on the data of the page. Build item IM1.11 had the header
   on the data alone.
+- **The ruling of 2026-12-07: Your results shows the instant trials
+  of an account.** The owner ruled the screen. The daily challenges and
+  the instant trials fill the sky as one sequence. A star of an instant
+  trial shows what a star of a day shows. The date and the result are
+  above the star, and the opened star has the same text with the
+  sketch. A filter at the
+  top right of the sky sets the mode and the dates. A guest has no Your
+  results screen, as before this ruling.
+- **The path of the ruling** is `GET /api/instant/trials`. Each row has
+  the six values of a row of `GET /api/instant`, the trial numbers of
+  §5.5 in `trial`, and the sketch in `strokes`. The sketch holds the
+  points and the colors alone (spec SS1 §5), and no word of the send.
+  The answer also has `total`, `next_before`, and the instant record
+  of §9.
+- **The pages** have the caps and the cursor of the sends of a day
+  (spec SS1 §7.2 and D2). A page has 24 trials and 20,000 points at
+  most, and the address of a subsequent page has `?before=<n>`. The
+  first trial of a page is in it
+  with each number of points. A cursor that is not a count of the
+  trials of the caller gets 400 `bad-cursor`.
+- **A pending trial shows no result.** Its `p` and its `trial` are
+  null, and the path reads no result file for it (I1, I7). It has no
+  star in the sky and no point in the chart. Its row of the results
+  table says `Waiting for a photo`.
+- **The path is for an account alone.** §7.3 says that a guest reads
+  the instant paths of §12.3, and §7.5 gives the owner for each instant
+  path. This one path is narrower than the two sections: it reads the
+  caller of the account paths, thus a guest gets the constant 401. With
+  instant mode off it gives the constant 404. The trials of a claimed
+  guest are in the answer of the account (§7.4).
+- **The path reads the instant records alone.** It reads no day record
+  and no withhold record: a withhold record governs what a second
+  reader gets, and the owner reads their own trial. `GET /api/history`
+  does not change, and no stored record changes.
+- **No statistic of Your results reads the two modes** (§4 and §9). The
+  skill number, the hit number, the streak, the best result, and the
+  typical result read the days alone. The instant record is in its own
+  part of the screen, below those numbers, with the heading `Instant
+  trials`. The mark of the best result in the sky is on a day.
+- **The filter** has the mode (`Both`, `Daily`, `Instant`) and a range
+  of dates (`From`, `To`, and `All dates`). Its values are in the
+  address of `/history`, after the `?`: `kind`, `from`, and `to`.
+  It governs the sky, the chart, and the results table. It governs no
+  number. On a phone, one `Filter` control opens it.
+- **The sky holds the latest 60 results.** With the two modes shown,
+  each mode keeps 30 positions when it has that many. Thus 20 trials on
+  one date do not remove each day from the sky. A day is at its close
+  time in the sequence, and a trial is at its receive time. The star of
+  an instant trial is a small diamond, and the star of a day stays a
+  circle.
+- **The opened trial** has the words `Instant trial`, and a control
+  that opens the trial page of §10. A test season has no trial page,
+  thus the control is not there.
+- **The web app reads the pages that the sky can hold** when the
+  screen opens: 60 settled trials or the last page. `Show more` below
+  the results table reads the subsequent page when the table needs it.
+- **Built on 2026-12-07:** the path and `settle.trial_value` on the
+  server, `web/src/sky/results.ts`, `web/src/ui/results-filter.tsx`,
+  and the changes to `web/src/ui/results-sky.tsx` and
+  `web/src/screens/history.tsx`. The mock world of the web app has
+  instant trials of earlier dates.

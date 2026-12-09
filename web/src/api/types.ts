@@ -210,6 +210,27 @@ export interface InstantTrialRow {
 }
 
 /** A trial that has its code and no send. */
+/**
+ * One instant trial of an account, with its result and its sketch (spec
+ * IM1 §24, ruling of 2026-12-07). The sketch is the points and the
+ * colors alone.
+ */
+export interface InstantHistoryRow extends InstantTrialRow {
+  /** Null while the trial waits for its photo. */
+  trial: TrialValue | null;
+  strokes: SketchStroke[];
+}
+
+/** One page of the instant trials of an account, the newest first. */
+export interface InstantTrialsPage {
+  /** The number of trials of the account with a send. */
+  total: number;
+  /** The cursor of the page after this one, or null at the end. */
+  next_before: number | null;
+  record: InstantRecord;
+  trials: InstantHistoryRow[];
+}
+
 export interface InstantOpen {
   date: string;
   trial_id: string;

@@ -365,6 +365,124 @@ details.row-disclosure.skill-more > summary {
 .days-more {
   margin-top: 10px;
 }
+/* The mark of an instant trial in the list: quiet words, no box. */
+.results-tag {
+  margin-left: 6px;
+  color: var(--accent-text);
+  font-family: var(--display);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* The instant record, under the numbers of the days. */
+.instant-numbers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 480px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.instant-numbers .instant-record {
+  margin: 0;
+  color: var(--text);
+  font-size: 17px;
+}
+
+/* — the filter of the results (ui/results-filter.tsx) — */
+.results-filter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.results-filter-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.seg.results-kinds a {
+  min-height: 40px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+.results-dates {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.results-date {
+  position: relative;
+}
+.results-date-button {
+  min-width: 0;
+  padding: 0 10px;
+  font-size: 15px;
+}
+.results-date-word {
+  color: var(--text-3);
+}
+/* With no date in the filter, the button shows the end of the results. */
+.results-date-button strong.is-unset {
+  color: var(--text-2);
+  font-weight: 500;
+}
+/* The calendar opens from the right edge: the filter is at that edge. */
+.results-date .day-calendar {
+  left: auto;
+  right: 0;
+}
+.results-all-dates {
+  min-height: 40px;
+  margin-left: 8px;
+}
+.results-all-dates:disabled {
+  color: var(--text-3);
+  cursor: default;
+  text-decoration: none;
+  opacity: 0.6;
+}
+.results-filter-toggle {
+  min-height: 40px;
+  padding-inline: 14px;
+  font-size: 15px;
+}
+.results-filter-on {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* On a phone the filter opens under its button, as one panel. */
+.results-filter-panel.is-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  align-items: stretch;
+  gap: 10px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg) 92%, var(--text));
+}
+.results-filter-panel.is-pop .results-dates {
+  flex-wrap: wrap;
+}
+/* The calendar of the panel is a part of it, and not a second layer. */
+.results-filter-panel.is-pop .results-date {
+  position: static;
+}
+.results-filter-panel.is-pop .day-calendar {
+  top: auto;
+  left: 12px;
+  right: 12px;
+  width: auto;
+  max-width: none;
+  margin-top: 6px;
+}
 
 /* The days on a phone: each row is a link to the day's results. */
 .day-list {

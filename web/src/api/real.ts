@@ -21,6 +21,7 @@ import type {
   InstantOpen,
   InstantReceipt,
   InstantTrial,
+  InstantTrialsPage,
   InstantView,
   LeaderboardView,
   MeView,
@@ -120,6 +121,10 @@ export function makeRealApi(): Api {
       return request<InstantTrial>(
         `/api/instant/${encodeURIComponent(date)}/${encodeURIComponent(trialId)}`,
       );
+    },
+    getInstantTrials(before?: number): Promise<InstantTrialsPage> {
+      const cursor = before === undefined ? "" : `?before=${before}`;
+      return request<InstantTrialsPage>(`/api/instant/trials${cursor}`);
     },
     getPublicTrial(date: string, trialId: string): Promise<PublicTrial> {
       return request<PublicTrial>(

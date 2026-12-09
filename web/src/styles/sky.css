@@ -78,6 +78,10 @@
 .sky-dock {
   z-index: 8;
 }
+/* The filter is over each other layer: its calendar opens down. */
+.sky-filter {
+  z-index: 9;
+}
 
 /* — a day's drawing — */
 .sky-fig {
@@ -138,6 +142,12 @@
   border-radius: 50%;
   background: var(--text);
   box-shadow: 0 0 calc(var(--sky-r, 3px) * 2.4) rgba(196, 210, 255, 0.5);
+}
+/* An instant trial is a small diamond; a day keeps the circle. The
+   diamond has the area of the circle of the same result. */
+.sky-star.is-instant .sky-star-dot {
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.886);
 }
 /* The best result of the sky has the halo, as on the home screen. */
 .sky-star.is-best::after {
@@ -258,6 +268,46 @@
 .sky-caps > p + p {
   opacity: 0;
 }
+/* — the filter, in the corner across from the title — */
+.sky-filter {
+  position: absolute;
+  top: 40px;
+  right: var(--gutter);
+}
+/* — a filter that shows no result: the words stand where the sky was — */
+.sky-space.is-empty {
+  height: auto;
+}
+.sky-space.is-empty .sky-stage {
+  position: relative;
+  top: 0;
+  height: max(420px, calc(var(--sky-h) * 0.62));
+  /* The calendar of the filter can be taller than this short sky. */
+  overflow: visible;
+}
+.sky-none {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 var(--gutter);
+  color: var(--text-2);
+  font-family: var(--atlas);
+  font-size: 22px;
+  font-style: italic;
+  text-align: center;
+  pointer-events: none;
+}
+.sky-none > * {
+  pointer-events: auto;
+}
+.sky-none .btn {
+  font-style: normal;
+}
 .sky-cue {
   position: absolute;
   left: 0;
@@ -356,6 +406,16 @@
   justify-content: space-between;
   gap: 12px;
 }
+/* The mode of an instant trial, on its own line over the date. */
+.sky-kind {
+  display: block;
+  color: var(--accent-text);
+  font-family: var(--display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 .sky-code {
   margin-left: 10px;
   color: var(--text-3);
@@ -427,6 +487,9 @@
   }
   .sky-head {
     top: 26px;
+  }
+  .sky-filter {
+    top: 22px;
   }
   .sky-veil {
     height: 170px;
