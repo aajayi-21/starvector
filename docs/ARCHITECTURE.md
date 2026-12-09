@@ -903,11 +903,15 @@ computed by sampling the fitted posterior. The difference shows on a player with
 
 **Fit the population parameters, do not assume them.** Use restricted maximum likelihood on `(y, v)` from the amendment above. A fitted spread of zero is a correct answer meaning "the players are not yet distinguishable" — do not apply a prior that forces it positive, which manufactures apparent ability. Below about 30 eligible players the fit is a coin toss (simulation: 66% chance of a zero estimate at 5 players, 12% at 50), so hold a declared fixed value there and mark the board provisional.
 
+**Change, 2026-12-09 (spec SF1) — two fits.** The shrinkage fit reads each ranked player, and the declared pair holds below 30 of them. The variation report has a fit of its own on the players with 30 trials or more. With each player in it, players who stop after a good start make the variation report fire in 42% of the no-skill seasons. At 30 trials it fires in 1%.
+
 **Without this the leaderboard is a competition to be lucky recently**, and the top position will be permanently occupied by whoever joined most recently and got two good days. This is not cosmetic — it destroys the meaning of the ranking, and it is the first thing a statistically literate player will notice.
 
 ### Two threats specific to this layer
 
-**Players choose when to stop.** Someone who quits after a hot streak has an inflated skill number. Daily cadence with everyone starting from zero limits this, but the honest defense is to **display the trial count prominently** and require a minimum (around 30) for leaderboard eligibility.
+**Players select when to stop.** Someone who quits after a hot streak has an inflated skill number. Daily cadence with everyone starting from zero limits this, but the honest defense is to **display the trial count prominently**, with the likely range of the rank, and to let the expected rank keep a short run off the top.
+
+**Change, 2026-12-09 (spec SF1) — no trial floor for a rank.** Each player with one revealed daily trial gets a rank. A floor of 30 trials moves the stop to the 30th trial and does not prevent it: in the simulations of spec SF1, a player who plays to 30 and stops after a good run holds the first rank in 94% of the seasons with the floor, and in 53% with no floor. With no skill, the players with fewer than 10 trials are 45% of the board and hold 8% of the top 10. The stopping monitor reads each ranked player. The variation report and the discovery report read the players with 30 trials or more.
 
 **Many players means many accidents.** With 10,000 players, dozens will clear a 1-in-100 threshold every week by chance alone, and every one of them will believe they have discovered something about themselves. Report values adjusted for the number of players tested (a false discovery rate adjustment). This is an integrity obligation, and also a practical one — the statistically literate players will notice, and they will say so publicly.
 

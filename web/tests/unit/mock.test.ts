@@ -271,7 +271,10 @@ describe("the mock skill board", () => {
   it("keeps the shapes spec M1 section 6 states", async () => {
     const board = await makeMockApi({ today: TODAY }).getSkillLeaderboard();
     expect(board.rows.length).toBeGreaterThan(30);
-    expect(board.variation?.dof).toBe(board.eligible_count - 1);
+    // Spec SF1 D2: the variation report reads the report floor.
+    const reported = board.rows.filter((row) => row.n >= board.report_floor);
+    expect(board.variation?.dof).toBe(reported.length - 1);
+    expect(board.discovery?.tested).toBe(reported.length);
     expect(board.eligible_count).toBe(
       board.rows.filter((row) => row.n >= board.eligibility_floor).length,
     );
@@ -286,36 +289,21 @@ describe("the mock skill board", () => {
     }
   });
 
-  it("ranks the eligible and leaves the rest without a rank", () => {
-    // Ruling 17 of 2026-08-16. The ranking fields are null below
-    // the floor because ranking those players would move everybody
-    // else's rank - not because the number is unknown.
-    return makeMockApi({ today: TODAY })
-      .getSkillLeaderboard()
-      .then((board) => {
-        const ranked = board.rows.filter((row) => row.eligible);
-        const rest = board.rows.filter((row) => !row.eligible);
-        expect(ranked.length).toBe(board.eligible_count);
-        expect(rest.length).toBeGreaterThan(0);
-        // The eligible run leads, ordered by the expected rank.
-        expect(board.rows.slice(0, ranked.length)).toEqual(ranked);
-        for (const row of ranked) {
-          expect(row.n).toBeGreaterThanOrEqual(board.eligibility_floor);
-          expect(row.shrunk).not.toBeNull();
-          expect(row.rank_low).toBeLessThanOrEqual(row.expected_rank ?? 0);
-          expect(row.rank_high).toBeGreaterThanOrEqual(row.expected_rank ?? 0);
-        }
-        for (const row of rest) {
-          expect(row.n).toBeLessThan(board.eligibility_floor);
-          expect(row.shrunk).toBeNull();
-          expect(row.expected_rank).toBeNull();
-          expect(row.rank_low).toBeNull();
-          expect(row.rank_high).toBeNull();
-          // The chart still plots them, thus these two travel.
-          expect(row.y).toBeTypeOf("number");
-          expect(row.v).toBeGreaterThan(0);
-        }
-      });
+  it("ranks each player from one result (spec SF1)", async () => {
+    // Ruling D1: one result gives a rank, thus no row is left out.
+    const board = await makeMockApi({ today: TODAY }).getSkillLeaderboard();
+    expect(board.eligibility_floor).toBe(1);
+    expect(board.report_floor).toBe(30);
+    expect(board.equal).toBe(false);
+    expect(board.rows.every((row) => row.eligible)).toBe(true);
+    expect(board.eligible_count).toBe(board.rows.length);
+    const ranks = board.rows.map((row) => row.expected_rank ?? 0);
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+    for (const row of board.rows) {
+      expect(row.shrunk).not.toBeNull();
+      expect(row.rank_low).toBeLessThanOrEqual(row.expected_rank ?? 0);
+      expect(row.rank_high).toBeGreaterThanOrEqual(row.expected_rank ?? 0);
+    }
   });
 
   it("pulls a low-trial player toward the middle", async () => {

@@ -280,6 +280,7 @@ def test_the_boards_hold_the_avatar_digest(tmp_path) -> None:
     board_path.parent.mkdir(parents=True, exist_ok=True)
     board_path.write_text(json.dumps(
         {"active": True, "format": rollup.ROLLUP_FORMAT,
+        "board_format": rollup.BOARD_FORMAT,
          "rows": [{"player": "ade"}, {"player": "bru"}]}),
         encoding="utf-8")
     skill_rows = ade.get("/api/leaderboard/skill").json()["rows"]

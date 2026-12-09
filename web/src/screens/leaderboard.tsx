@@ -460,6 +460,8 @@ function SkillPanel(props: {
         <div className="board-side">
           <Population
             population={view.population}
+            reportPopulation={view.report_population}
+            reportFloor={view.report_floor}
             variation={view.variation}
             discovery={view.discovery}
           />
@@ -520,7 +522,7 @@ function SkillBoard(props: {
 }): React.JSX.Element {
   const { view, self } = props;
   if (!view.active) {
-    return <GatedBoard view={view} />;
+    return <GatedBoard />;
   }
   const own = view.rows.find((row) => row.player === self) ?? null;
   return (
@@ -535,9 +537,6 @@ function SkillBoard(props: {
         <Funnel view={view} self={self} />
         <Legend />
       </section>
-      {own !== null && !own.eligible ? (
-        <NotYetRanked row={own} floor={view.eligibility_floor} />
-      ) : null}
       {own?.eligible ? <OwnEvidence row={own} /> : null}
     </>
   );
@@ -562,7 +561,16 @@ function RankedPlayers(props: {
           </span>
         ) : null}
       </div>
-      <RankedTable slice={slice} self={props.self} />
+      {props.view.equal ? (
+        // Spec SF1, ruling D5: a fitted spread of zero gives each player
+        // the middle place. The rows go by result count and Place shows a
+        // dash, because any sequence by place would claim a difference.
+        <p className="board-claim" role="note">
+          The results so far do not tell the players apart. Everyone shares the
+          middle place until they do.
+        </p>
+      ) : null}
+      <RankedTable slice={slice} self={props.self} equal={props.view.equal} />
       <div className="board-ranked-foot">
         {more ? (
           <button
@@ -586,20 +594,12 @@ function RankedPlayers(props: {
   );
 }
 
-function GatedBoard(props: { view: SkillBoardView }): React.JSX.Element {
-  const { view } = props;
+function GatedBoard(): React.JSX.Element {
   return (
     <section className="card board-skill" aria-labelledby="skill-heading">
       <h2 id="skill-heading">Skill ranking</h2>
       <p className="board-claim">
-        The skill ranking starts once a player has sent {view.eligibility_floor}{" "}
-        results. Nobody has yet.
-      </p>
-      <p className="muted">
-        A ranking needs that many results behind each number to mean anything.
-        Until then, each day's results are under The day. After {view.fit_floor}{" "}
-        players reach {view.eligibility_floor} results, the ranking stops being
-        provisional.
+        The skill ranking starts after the first daily challenge is revealed.
       </p>
     </section>
   );
@@ -609,9 +609,8 @@ function Provisional(props: { view: SkillBoardView }): React.JSX.Element {
   const { view } = props;
   return (
     <p className="muted small" role="note">
-      Provisional — fewer than {view.fit_floor} players have{" "}
-      {view.eligibility_floor} results ({view.eligible_count} so far), so the
-      ranking assumes a typical spread between players instead of measuring it.
+      Provisional — fewer than {view.fit_floor} players, so the ranking uses a
+      typical spread between players instead of measuring it.
     </p>
   );
 }
@@ -798,10 +797,6 @@ function Legend(): React.JSX.Element {
           <span className="board-key-mark" aria-hidden="true" />
           Ranked
         </li>
-        <li>
-          <span className="board-key-mark is-unranked" aria-hidden="true" />
-          Not ranked yet
-        </li>
       </ul>
       <p className="muted small board-key-note">
         The line at 1.00 is chance, the same thing as averaging 50%. Stars show
@@ -857,30 +852,12 @@ function evidenceE(row: SkillBoardRow): string {
   });
 }
 
-function NotYetRanked(props: {
-  row: SkillBoardRow;
-  floor: number;
-}): React.JSX.Element {
-  const { row, floor } = props;
-  return (
-    <section className="card board-own" aria-labelledby="standing-heading">
-      <h2 id="standing-heading">Where you stand</h2>
-      <p className="board-claim">
-        You've sent {row.n} of the {floor} results a ranking needs.
-      </p>
-      <p className="muted">
-        Your star is on the chart already. Until {floor} results, the range
-        around it is too wide for a place on the board to mean much.
-      </p>
-    </section>
-  );
-}
-
 function RankedTable(props: {
   slice: ReturnType<typeof boardSlice>;
   self: string;
+  equal: boolean;
 }): React.JSX.Element {
-  const { slice, self } = props;
+  const { slice, self, equal } = props;
   const narrow = useNarrow();
   // A phone has room for four columns: the range and the result count
   // go under the name, at the size and the color of the name.
@@ -920,6 +897,7 @@ function RankedTable(props: {
               self={self}
               total={slice.total}
               narrow={narrow}
+              equal={equal}
             />
           ))}
           {slice.pinned === null ? null : (
@@ -932,6 +910,7 @@ function RankedTable(props: {
                 self={self}
                 total={slice.total}
                 narrow={narrow}
+                equal={equal}
               />
             </>
           )}
@@ -987,8 +966,10 @@ function RankedRow(props: {
   self: string;
   total: number;
   narrow: boolean;
+  /** Spec SF1 ruling D5: each place is the middle, so Place is a dash. */
+  equal: boolean;
 }): React.JSX.Element {
-  const { row, self, total, narrow } = props;
+  const { row, self, total, narrow, equal } = props;
   const mine = row.player === self;
   const range = `${row.rank_low ?? "—"} to ${row.rank_high ?? "—"}`;
   // The rank, the range, and the result count carry equal weight
@@ -996,7 +977,9 @@ function RankedRow(props: {
   return (
     <tr className={mine ? "is-you" : undefined} data-player={row.player}>
       {/* Fractional: a posterior expectation, not a position. */}
-      <td className="num">{row.expected_rank?.toFixed(1) ?? "—"}</td>
+      <td className="num">
+        {equal ? "—" : (row.expected_rank?.toFixed(1) ?? "—")}
+      </td>
       <td>
         <PlayerCell
           player={row.player}
@@ -1031,10 +1014,14 @@ function RankedRow(props: {
 
 function Population(props: {
   population: PopulationFit | null;
+  /** The fit of the players at the report floor (spec SF1 §4.2). */
+  reportPopulation: PopulationFit | null;
+  reportFloor: number;
   variation: VariationReport | null;
   discovery: DiscoveryReport | null;
 }): React.JSX.Element | null {
-  const { population, variation, discovery } = props;
+  const { population, reportPopulation, reportFloor, variation, discovery } =
+    props;
   if (population === null) {
     return null;
   }
@@ -1047,16 +1034,20 @@ function Population(props: {
           at zero — a real answer, not a missing one: so far the results look
           like chance alone.
         </p>
+      ) : variation === null ? (
+        // Spec SF1 §4.2: the variation report reads the players at the
+        // report floor, and a new board has none for months.
+        <p>
+          The spread between players is measured from players with {reportFloor}{" "}
+          results or more. Nobody has that many yet.
+        </p>
       ) : (
         <p>
           From player to player, skill numbers differ by about{" "}
-          {variation === null
-            ? "—"
-            : `${variation.tau_multiplicative.toFixed(2)}×`}
-          .
+          {`${variation.tau_multiplicative.toFixed(2)}×`}.
         </p>
       )}
-      {discovery === null ? null : (
+      {discovery === null || discovery.tested === 0 ? null : (
         <p className="muted">
           {discovery.flagged} of {discovery.tested} players stand out above
           chance. About {discovery.expected_by_luck.toFixed(1)} of those would
@@ -1081,8 +1072,10 @@ function Population(props: {
                 <tr>
                   <td>Spread between players</td>
                   <td className="num">
-                    {population.tau.toFixed(3)} ({variation.tau_low.toFixed(3)}{" "}
-                    to{" "}
+                    {reportPopulation === null
+                      ? "—"
+                      : reportPopulation.tau.toFixed(3)}{" "}
+                    ({variation.tau_low.toFixed(3)} to{" "}
                     {variation.tau_high === null
                       ? "no upper limit"
                       : variation.tau_high.toFixed(3)}
@@ -1106,6 +1099,9 @@ function Population(props: {
                 </tr>
               </tbody>
             </table>
+            <p className="hint">
+              These numbers read the players with {reportFloor} results or more.
+            </p>
             {variation.q_significance > 0.05 ? (
               <p className="hint">
                 The variation test doesn't clear its level. That isn't evidence

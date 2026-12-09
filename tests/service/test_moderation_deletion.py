@@ -356,6 +356,7 @@ def test_the_skill_board_shows_the_identifier(played) -> None:
     board.parent.mkdir(parents=True, exist_ok=True)
     board.write_text(json.dumps({
         "active": True, "format": rollup.ROLLUP_FORMAT,
+        "board_format": rollup.BOARD_FORMAT,
         "rows": [{"player": "alice"}, {"player": "bob"}]}))
     rows = played["bob"].get("/api/leaderboard/skill").json()["rows"]
     assert [row["player"] for row in rows] == [played["identifier"], "bob"]

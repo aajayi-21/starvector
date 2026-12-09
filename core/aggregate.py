@@ -64,10 +64,15 @@ _PROFILE_LOW, _PROFILE_HIGH = -20, 40
 # the same cause each count here is fixed.
 _KOLMOGOROV_TERMS = 100
 
-# Spec M1 section 6. The two floors are different quantities and
-# hold different names on purpose: one counts a player's trials
-# and one counts the players who are eligible.
-ELIGIBLE_TRIAL_FLOOR = 30
+# Spec SF1 section 4. The three floors are different quantities and
+# hold different names on purpose. A player gets a rank at
+# RANK_TRIAL_FLOOR trials (ruling D1). The variation report and the
+# discovery report read the players at REPORT_TRIAL_FLOOR trials or
+# more (rulings D2 and D4): with each player, players who stop after
+# a good start make the variation report fire in 42% of the no-skill
+# seasons. FIT_PLAYER_FLOOR counts the players a fit reads.
+RANK_TRIAL_FLOOR = 1
+REPORT_TRIAL_FLOOR = 30
 FIT_PLAYER_FLOOR = 30
 PUBLISHABLE_PLAYER_COUNT = 200
 
@@ -833,27 +838,6 @@ def posterior_ranks(rows: Sequence[PosteriorRow], *, seed: int,
         for index in range(count))
 
 
-def eligible_trial_floor(fit: PopulationFit) -> int:
-    """The trial count a player wants to enter the board.
-
-    Section 17's own figure of 30 stands until the estimate is
-    publishable at 200 players. Above that the floor recomputes as
-    the trial count where the shrinkage weight gets to one half,
-    which is the n with trigamma(n) at or below tau squared. The
-    approximate indication of the same rule is 1 / tau squared.
-
-    The recomputed value does not falls below 30. Ruling 9 of
-    2026-08-15: 30 is a reliability and fairness statement, thus a
-    statistical recomputation can widen the floor and must not
-    quietly weaken it. The board publishes the recomputed value
-    adjacent to the floor it uses, thus the divergence stays in view.
-    """
-    if (fit.player_count < PUBLISHABLE_PLAYER_COUNT or not fit.fitted
-            or fit.tau <= 0.0):
-        return ELIGIBLE_TRIAL_FLOOR
-    return max(ELIGIBLE_TRIAL_FLOOR, recomputed_trial_floor(fit.tau))
-
-
 def recomputed_trial_floor(tau: float) -> int:
     """The trial count where the shrinkage weight gets to one half.
 
@@ -862,6 +846,10 @@ def recomputed_trial_floor(tau: float) -> int:
     squared. The start is the approximate 1 / tau squared and a
     fixed five-point walk finds the smallest n that qualifies: a
     pinned window and no wider hunt.
+
+    The value is a report and gates nothing (spec SF1 section 4.3).
+    A player with this trial count holds half the weight of their
+    own steadied skill.
 
     A tau at or below zero raises: the weight has no crossing.
     """

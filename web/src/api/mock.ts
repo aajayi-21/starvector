@@ -503,7 +503,9 @@ function creditFor(imageId: string) {
 // Math.random and no clock, thus two loads give equal bytes.
 
 const POPULATION = 140;
-const MOCK_ELIGIBILITY_FLOOR = 30;
+// Spec SF1: one result gives a rank, and the reports read 30 or more.
+const MOCK_RANK_FLOOR = 1;
+const MOCK_REPORT_FLOOR = 30;
 const MOCK_FIT_FLOOR = 30;
 const MOCK_MU = 0.06;
 const MOCK_TAU = 0.18;
@@ -590,7 +592,7 @@ function skillBoard(player: string, ownScore: number): SkillBoardView {
       display_name: name,
       avatar_hash: null,
       n,
-      eligible: n >= MOCK_ELIGIBILITY_FLOOR,
+      eligible: n >= MOCK_RANK_FLOOR,
       theta: round4(Math.exp(logTheta)),
       hit_number: round4(0.8 + 0.4 * draw(`pop:h:${index}`)),
       shrunk: null,
@@ -651,11 +653,13 @@ function skillBoard(player: string, ownScore: number): SkillBoardView {
   rest.sort((a, b) => b.n - a.n);
   const ordered = [...eligible, ...rest];
 
+  // The reports read the players at the report floor (spec SF1 D2, D4).
+  const reported = eligible.filter((row) => row.n >= MOCK_REPORT_FLOOR);
   const mean =
-    eligible.reduce((total, row) => total + row.y, 0) / eligible.length;
+    reported.reduce((total, row) => total + row.y, 0) / reported.length;
   // Computed from the generated rows, thus the reported number
   // agrees with the dots a chart paints.
-  const statistic = eligible.reduce(
+  const statistic = reported.reduce(
     (total, row) => total + (row.y - mean) ** 2 / row.v,
     0,
   );
@@ -671,15 +675,17 @@ function skillBoard(player: string, ownScore: number): SkillBoardView {
       high: round4(MOCK_MU + 1.96 / Math.sqrt(n)),
     });
   }
-  const flagged = eligible.filter((row) => row.evidence_p <= 0.05).length;
+  const flagged = reported.filter((row) => row.evidence_p <= 0.05).length;
   return {
     active: eligible.length >= 1,
     player_count: ordered.length,
     eligible_count: eligible.length,
-    eligibility_floor: MOCK_ELIGIBILITY_FLOOR,
+    eligibility_floor: MOCK_RANK_FLOOR,
+    report_floor: MOCK_REPORT_FLOOR,
     recomputed_floor: null,
     fit_floor: MOCK_FIT_FLOOR,
     provisional: eligible.length < MOCK_FIT_FLOOR,
+    equal: false,
     rows: ordered,
     baseline_band: band,
     population: {
@@ -689,9 +695,16 @@ function skillBoard(player: string, ownScore: number): SkillBoardView {
       fitted: true,
       halvings: 60,
     },
+    report_population: {
+      mu: round4(MOCK_MU),
+      tau: round4(MOCK_TAU),
+      mu_spread: round4(MOCK_TAU / Math.sqrt(reported.length)),
+      fitted: true,
+      halvings: 60,
+    },
     variation: {
       q_statistic: round4(statistic),
-      dof: eligible.length - 1,
+      dof: reported.length - 1,
       q_significance: 0.0001,
       tau_low: round4(MOCK_TAU * 0.86),
       tau_high: round4(MOCK_TAU * 1.19),
@@ -701,7 +714,7 @@ function skillBoard(player: string, ownScore: number): SkillBoardView {
     },
     discovery: {
       level: 0.05,
-      tested: eligible.length,
+      tested: reported.length,
       flagged,
       expected_by_luck: round4(0.05 * flagged),
     },

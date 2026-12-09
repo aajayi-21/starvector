@@ -12,7 +12,8 @@ import math
 import numpy as np
 import pytest
 
-from core.aggregate import (DISCOVERY_LEVEL, ELIGIBLE_TRIAL_FLOOR,
+from core.aggregate import (DISCOVERY_LEVEL, RANK_TRIAL_FLOOR,
+                            REPORT_TRIAL_FLOOR,
                             PROVISIONAL_MEAN, PROVISIONAL_SPREAD,
                             PopulationFit, PosteriorRow,
                             SkillSummary, _generalized_q,
@@ -25,7 +26,6 @@ from core.aggregate import (DISCOVERY_LEVEL, ELIGIBLE_TRIAL_FLOOR,
                             summary_of_pair, trial_terms,
                             anytime_evidence,
                             discovery_report,
-                            eligible_trial_floor,
                             posterior_normal, posterior_ranks,
                             recomputed_trial_floor,
                             skill_summary, stopping_monitor,
@@ -650,19 +650,13 @@ def test_the_recomputed_floor_tracks_the_approximate_reading() -> None:
         recomputed_trial_floor(0.0)
 
 
-def test_the_floor_never_falls_below_the_architecture_figure() -> None:
-    # Ruling 9 of 2026-08-15: a recomputation can widen the floor
-    # and must not quietly weaken it.
-    wide = PopulationFit(player_count=300, fitted=True, mu=0.0, tau=0.3,
-                         mu_spread=0.01, halvings=60)
-    assert recomputed_trial_floor(0.3) < ELIGIBLE_TRIAL_FLOOR
-    assert eligible_trial_floor(wide) == ELIGIBLE_TRIAL_FLOOR
-    narrow = PopulationFit(player_count=300, fitted=True, mu=0.0, tau=0.05,
-                           mu_spread=0.01, halvings=60)
-    assert eligible_trial_floor(narrow) == 401
-    small = PopulationFit(player_count=100, fitted=True, mu=0.0, tau=0.05,
-                          mu_spread=0.01, halvings=60)
-    assert eligible_trial_floor(small) == ELIGIBLE_TRIAL_FLOOR
+def test_the_floors_of_spec_sf1() -> None:
+    # Ruling D1: one revealed daily trial gives a rank. Rulings D2 and
+    # D4: the variation report and the discovery report keep 30.
+    assert RANK_TRIAL_FLOOR == 1
+    assert REPORT_TRIAL_FLOOR == 30
+    assert recomputed_trial_floor(0.3) < REPORT_TRIAL_FLOOR
+    assert recomputed_trial_floor(0.05) == 401
 
 
 def test_the_stopping_monitor_separates_clean_play_from_stopping() -> None:

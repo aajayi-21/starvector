@@ -198,20 +198,20 @@ def test_the_me_surface_carries_the_display_name(tmp_path) -> None:
     assert body["display_name"] == "bru"
 
 
-def test_the_skill_board_gates_itself(tmp_path) -> None:
-    """One revealed day is below the trial floor for everybody."""
+def test_the_skill_board_ranks_after_one_revealed_day(tmp_path) -> None:
+    """Spec SF1, ruling D1: one revealed daily trial gives a rank."""
     _fixture, client, tokens = _world(tmp_path)
     body = _as(client, tokens["ade"]).get("/api/leaderboard/skill")
     assert body.status_code == 200
     view = body.json()
-    assert view["active"] is False
-    assert view["eligible_count"] == 0
+    assert view["active"] is True
+    assert view["eligible_count"] == len(view["rows"]) > 0
     assert view["provisional"] is True
-    assert view["rows"] == []
-    # The gated body holds the two floors, thus a screen holds no
-    # number the wire does not give it.
-    assert view["eligibility_floor"] == 30
+    assert all(row["expected_rank"] is not None for row in view["rows"])
+    assert view["eligibility_floor"] == 1
+    assert view["report_floor"] == 30
     assert view["fit_floor"] == 30
+    assert "board_format" not in view
 
 
 def test_the_skill_board_keeps_the_configuration_off_the_wire(
@@ -228,9 +228,9 @@ def test_the_skill_board_keeps_the_configuration_off_the_wire(
 # body that drops one makes a screen that trusts the type read a
 # missing value, and the gated board is where that happens.
 _REQUIRED = ("active", "player_count", "eligible_count",
-             "eligibility_floor", "recomputed_floor",
-             "fit_floor", "provisional", "rows", "baseline_band",
-             "population", "variation", "discovery")
+             "eligibility_floor", "report_floor", "recomputed_floor",
+             "fit_floor", "provisional", "equal", "rows", "baseline_band",
+             "population", "report_population", "variation", "discovery")
 
 
 def test_each_gated_body_is_a_complete_view(tmp_path) -> None:
@@ -252,7 +252,9 @@ def test_each_gated_body_is_a_complete_view(tmp_path) -> None:
     _as(constant, f"ade.{'1' * 43}")
     bodies = [constant.get("/api/leaderboard/skill").json()]
 
-    _played, client, tokens = _world(tmp_path / "played")
+    # A revealed day with no send: the artifact is gated on its own
+    # count (spec SF1: one send gives a rank).
+    _played, client, tokens = _world(tmp_path / "played", played=())
     bodies.append(
         _as(client, tokens["ade"]).get("/api/leaderboard/skill").json())
 
@@ -261,7 +263,8 @@ def test_each_gated_body_is_a_complete_view(tmp_path) -> None:
         for name in _REQUIRED:
             assert name in view, name
         # The floors travel from the module that owns them.
-        assert view["eligibility_floor"] == aggregate.ELIGIBLE_TRIAL_FLOOR
+        assert view["eligibility_floor"] == aggregate.RANK_TRIAL_FLOOR
+        assert view["report_floor"] == aggregate.REPORT_TRIAL_FLOOR
         assert view["fit_floor"] == aggregate.FIT_PLAYER_FLOOR
 
 

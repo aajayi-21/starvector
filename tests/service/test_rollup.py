@@ -6,6 +6,7 @@ unmoved, and the store must not move around a reveal.
 """
 
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -239,21 +240,39 @@ def test_a_board_from_before_the_target_rank_is_not_current() -> None:
     assert rollup.board_is_current({"rows": []})
 
 
-def test_the_skill_board_gates_itself_on_a_new_deployment(
+def test_the_skill_board_ranks_from_the_first_revealed_day(
         tmp_path) -> None:
-    """Three days is below the trial floor, thus nobody is eligible
-    and the board says so with no operator step."""
+    """Spec SF1, ruling D1: one revealed daily trial gives a rank.
+
+    Three days is below the report floor, thus the board ranks each
+    player on the declared pair and holds no variation report.
+    """
     fixture = _played_world(tmp_path)
     data_root = Path(fixture["service_config"].data_root)
     board = json.loads(rollup.skill_board_path(
         data_root, _hash_of(fixture)).read_text())
-    assert board["active"] is False
-    assert board["eligible_count"] == 0
+    assert board["active"] is True
+    assert board["eligible_count"] == 2
     assert board["provisional"] is True
-    assert board["eligibility_floor"] == 30
+    assert board["eligibility_floor"] == 1
+    assert board["report_floor"] == 30
     assert board["fit_floor"] == 30
-    assert board["rows"] == []
-    assert board["population"] is None
+    assert board["board_format"] == rollup.BOARD_FORMAT
+    assert [row["eligible"] for row in board["rows"]] == [True, True]
+    assert board["population"]["fitted"] is False
+    assert board["report_population"] is None
+    assert board["variation"] is None
+    assert board["discovery"]["tested"] == 0
+    assert board["equal"] is False
+
+
+def test_a_skill_board_of_an_earlier_format_is_not_current() -> None:
+    """Spec SF1, ruling D7: the board format of its own."""
+    assert not rollup.skill_board_is_current(
+        {"format": rollup.ROLLUP_FORMAT})
+    assert rollup.skill_board_is_current(
+        {"format": rollup.ROLLUP_FORMAT,
+         "board_format": rollup.BOARD_FORMAT})
 
 
 def _synthetic_pairs(count: int, trials: int, scoring_hash: str,
@@ -317,15 +336,12 @@ def test_a_full_population_reports_each_number() -> None:
         assert row["rank_low"] <= row["expected_rank"] <= row["rank_high"]
 
 
-def test_each_player_holds_a_row_and_the_eligible_hold_a_rank() -> None:
-    """Ruling 17 of 2026-08-16.
+def test_each_player_holds_a_rank_and_the_reports_keep_30() -> None:
+    """Spec SF1, rulings D1 to D4.
 
-    A player below the trial floor keeps their skill number and
-    their evidence value, which read their own pair alone. They
-    hold no rank: the fit and the rank simulation read the eligible
-    set, thus to give one of them a rank moves the rank of each
-    other player. The fields are None and not a number a reader has
-    to know to discard.
+    Each player gets a rank, and the shrinkage fit and the stopping
+    monitor read each player. The variation report and the discovery
+    report read the players with 30 trials or more.
     """
     pairs = (_synthetic_pairs(40, 40, "h" * 64, "p" * 64)
              + _synthetic_pairs(12, 5, "h" * 64, "p" * 64,
@@ -334,33 +350,21 @@ def test_each_player_holds_a_row_and_the_eligible_hold_a_rank() -> None:
         pairs, scoring_hash="h" * 64, preparation_version_id="p" * 64,
         day=DAYS[0], seed=7, created_at=FIXED_CLOCK)
     assert board["player_count"] == 52
-    assert board["eligible_count"] == 40
+    assert board["eligible_count"] == 52
     assert len(board["rows"]) == 52
-    ranked = [row for row in board["rows"] if row["eligible"]]
-    rest = [row for row in board["rows"] if not row["eligible"]]
-    assert len(ranked) == 40 and len(rest) == 12
-    # The eligible run leads, ordered by the expected rank.
-    assert board["rows"][:40] == ranked
-    assert [row["expected_rank"] for row in ranked] \
-        == sorted(row["expected_rank"] for row in ranked)
-    for row in ranked:
+    assert all(row["eligible"] for row in board["rows"])
+    assert [row["expected_rank"] for row in board["rows"]] \
+        == sorted(row["expected_rank"] for row in board["rows"])
+    for row in board["rows"]:
         assert row["n"] >= board["eligibility_floor"]
         assert row["rank_low"] <= row["expected_rank"] <= row["rank_high"]
         assert row["shrunk"] is not None
-    for row in rest:
-        assert row["n"] < board["eligibility_floor"]
-        assert row["expected_rank"] is None
-        assert row["rank_low"] is None and row["rank_high"] is None
-        assert row["shrunk"] is None
-        # The chart plots them, thus these two travel.
-        assert row["theta"] > 0
-        assert row["v"] > 0
-    # The ineligible run reads by trial count down.
-    assert [row["n"] for row in rest] \
-        == sorted((row["n"] for row in rest), reverse=True)
-    # One population definition: the claim tests the eligible set.
+    assert board["population"]["fitted"] is True
+    assert board["stopping_monitor"]["player_count"] == 52
+    # The report set: the 40 players with 30 trials or more.
     assert board["discovery"]["tested"] == 40
     assert board["variation"]["dof"] == 39
+    assert board["report_population"]["fitted"] is True
     # The band reaches each plotted player. A ladder that stops at
     # the floor leaves the low-trial dots with nothing behind them,
     # and those dots are what the chart exists for.
@@ -386,16 +390,15 @@ def test_the_board_rows_hold_one_field_set() -> None:
 
 
 def test_the_recomputed_floor_stays_a_report(tmp_path) -> None:
-    """Ruling of 2026-08-16: membership is 30 and stays there.
+    """Spec SF1 section 4.3: the recomputed value gates nothing.
 
-    The recomputed value rides along as a report. Below the
-    publishable player count it is not calculated at all.
+    Below the publishable player count it is not calculated at all.
     """
     pairs = _synthetic_pairs(60, 40, "h" * 64, "p" * 64)
     board = rollup.skill_board_value(
         pairs, scoring_hash="h" * 64, preparation_version_id="p" * 64,
         day=DAYS[0], seed=7, created_at=FIXED_CLOCK)
-    assert board["eligibility_floor"] == 30
+    assert board["eligibility_floor"] == 1
     assert board["recomputed_floor"] is None
     assert board["eligible_count"] == 60
 
@@ -406,8 +409,7 @@ def test_a_player_with_a_perfect_record_is_counted(tmp_path) -> None:
     A perfect run had S of zero, no skill number, and a "degenerate"
     mark that kept the player off this board. The corrected score of a
     first position is below one, thus S is positive and the player counts
-    like each other player. One trial is below the floor, thus the
-    board stays not active and lists no row, as for each player.
+    like each other player. One trial gives a rank (spec SF1).
     """
     fixture = _played_world(tmp_path, players=("ade",), days=DAYS[:1])
     config = fixture["service_config"]
@@ -427,8 +429,37 @@ def test_a_player_with_a_perfect_record_is_counted(tmp_path) -> None:
     board = json.loads(rollup.skill_board_path(
         Path(config.data_root), scoring_hash).read_text())
     assert board["player_count"] == 1
-    assert board["active"] is False
+    assert board["active"] is True
+    assert board["rows"][0]["player"] == "ade"
     assert "degenerate_count" not in board
+
+
+def test_an_equal_board_sorts_by_trial_count() -> None:
+    """Spec SF1, ruling D5: a fitted width of zero has no top.
+
+    Each player holds the estimate zero, thus the fit gives a width of
+    zero and each player the middle rank. The rows go by trial count
+    down, and not by the player identifiers.
+    """
+    pairs = []
+    for index in range(40):
+        n = 2 + index
+        pairs.append({
+            "player": f"player-{39 - index:03d}",
+            "scoring_config_hash": "h" * 64,
+            "preparation_version_id": "p" * 64,
+            "format": rollup.ROLLUP_FORMAT, "n": n,
+            "s_statistic": math.exp(rollup.aggregate.digamma(n)),
+            "t_statistic": float(n), "days": [],
+            "updated_at": FIXED_CLOCK})
+    board = rollup.skill_board_value(
+        pairs, scoring_hash="h" * 64, preparation_version_id="p" * 64,
+        day=DAYS[0], seed=7, created_at=FIXED_CLOCK)
+    assert board["population"]["tau"] == 0.0
+    assert board["equal"] is True
+    assert {row["expected_rank"] for row in board["rows"]} == {20.5}
+    counts = [row["n"] for row in board["rows"]]
+    assert counts == sorted(counts, reverse=True)
 
 
 def test_the_fold_is_repeatable_for_one_day() -> None:
