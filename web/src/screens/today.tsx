@@ -70,7 +70,6 @@ import {
 import { DayCode } from "../ui/code-cells";
 import { useRemaining } from "../ui/countdown";
 import { useDayNames } from "../ui/day-names";
-import { DayStepper } from "../ui/day-stepper";
 import {
   formatCloseAt,
   formatCloseClock,
@@ -78,7 +77,13 @@ import {
   formatRemaining,
 } from "../ui/format";
 import { isPostClose } from "../ui/pick-copy";
-import { PlayFrame, PlayHead, PlayHow, PlayMessage } from "../ui/play-switch";
+import {
+  PlayFrame,
+  PlayHead,
+  PlayHow,
+  PlayMessage,
+  PlayRow,
+} from "../ui/play-switch";
 import { SendCount } from "../ui/send-count";
 import { ShareSketchButton } from "../ui/share-button";
 import { SketchReplay } from "../ui/sketch-replay";
@@ -203,8 +208,8 @@ function closeLine(day: DayView, remaining: number | null): string | null {
 }
 
 /**
- * The day of the open view, at the head of the side: the days to step
- * through, the code as large type, the close, and the count of sends.
+ * The day of the open view, at the head of the side: the row of the
+ * mode, the code as large type, the close, and the count of sends.
  * The day in play has no calendar date (ui/day-names.ts): the close
  * says when it ends. A day with no close time shows the date of its
  * label.
@@ -216,7 +221,7 @@ function PlayDay(props: { view: DayView }): React.JSX.Element {
   const close = closeLine(view, remaining);
   return (
     <PlayHead view="today" label="Today">
-      <DayStepper />
+      <PlayRow mode="Daily challenge">Today</PlayRow>
       <DayCode code={view.trial_code} />
       <div className="play-day-meta">
         {close === null ? (

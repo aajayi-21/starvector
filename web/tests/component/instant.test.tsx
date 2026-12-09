@@ -405,8 +405,10 @@ describe("the frame of the instant trial", () => {
     });
     expect(screen.getByTestId("stage-plate").contains(door)).toBe(true);
     expect(modes()).not.toBeNull();
-    // No row of days: a guest sends no daily read.
-    expect(screen.queryByRole("button", { name: /day before/i })).toBeNull();
+    // The door has the row of the mode, with no fact of a day.
+    expect(document.querySelector(".play-day .play-row")?.textContent).toBe(
+      "Daily challenge",
+    );
   });
 
   it("keeps the columns of the grid after a result", async () => {

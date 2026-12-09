@@ -1,6 +1,6 @@
 /*
  * The Play place (screens/today.tsx, screens/instant.tsx): one screen
- * with two views, and a row of days to go between them. The Studio
+ * with two views, and a switch to go between them. The Studio
  * design: the canvas is as tall as the window, with one rail of tools
  * on its edge; the side holds the day, the words, and the one button,
  * whose foot is level with the foot of the canvas. The fields, the
@@ -24,7 +24,7 @@
   font-size: 15px;
 }
 
-/* — the days in a row (ui/day-stepper.tsx) — */
+/* — the days in a row, on the leaderboard (ui/day-stepper.tsx) — */
 .day-stepper {
   position: relative;
   display: flex;
@@ -67,12 +67,6 @@
 }
 .day-date svg {
   color: var(--text-3);
-}
-.day-today {
-  min-height: 40px;
-  margin-left: 4px;
-  padding-inline: 10px;
-  font-size: 15px;
 }
 .day-calendar {
   position: absolute;
@@ -191,12 +185,8 @@ button.day-calendar-day:hover {
   min-width: 0;
   padding-bottom: 32px;
 }
-.play-day .day-stepper {
-  margin-bottom: 26px;
-}
-/* The row under the switch on a view with no row of days: the mode and
-   one fact, at the height of the row of days, so the code stands at
-   one height in the two modes. */
+/* The row under the switch: the mode and one fact. The two modes have
+   the same row, so the code stands at one height. */
 .play-row {
   display: flex;
   flex-wrap: wrap;
@@ -748,7 +738,6 @@ button.day-calendar-day:hover {
   .play-day {
     padding-bottom: 0;
   }
-  .play-day .day-stepper,
   .play-row {
     margin-bottom: 12px;
   }
@@ -774,10 +763,6 @@ button.day-calendar-day:hover {
     padding: 0 6px;
     font-size: 15px;
     white-space: nowrap;
-  }
-  .day-today {
-    margin-left: 0;
-    padding-inline: 6px;
   }
   .day-calendar {
     right: 0;

@@ -90,9 +90,7 @@ function PublicShell(props: { signedOut: boolean }): React.JSX.Element {
 function ClosedDoor(props: { onGate: () => void }): React.JSX.Element {
   return (
     <PlayFrame>
-      {/* No row of days: it reads the day, and a guest sends no daily
-          read. */}
-      <PlayMessage title="Daily challenge" view="today" days={false} reading>
+      <PlayMessage title="Daily challenge" view="today" reading>
         <p className="muted">
           One shared photo each day, one send, and a leaderboard. The photo is
           picked after the day closes. The daily challenge needs an account.

@@ -1,10 +1,10 @@
 /**
  * The frame of the Play place: the daily challenge and the instant
  * trial are two views of one screen (spec IM1 §8 and §16). A two-way
- * switch moves between them. The daily view also holds the days in a
- * row (ui/day-stepper.tsx): today is the last one, and a step back
- * opens the results of that day. Each view keeps its own path, so the
- * browser's back button works.
+ * switch moves between them. Each view keeps its own path, so the
+ * browser's back button works. The daily view has no row of days
+ * (owner ruling of 2026-12-08, spec IM1 §24): an earlier day cannot be
+ * played.
  *
  * Each view that has the switch draws the same grid (styles/play.css):
  * the drawing area, and the side whose head is the switch, one row,
@@ -20,7 +20,6 @@ import { Link } from "@tanstack/react-router";
 import { useApi } from "../api/client";
 import { StagePlate } from "../intake/stage-plate";
 import { DayCode } from "./code-cells";
-import { DayStepper } from "./day-stepper";
 
 export type PlayView = "today" | "instant";
 
@@ -93,9 +92,8 @@ export function PlayHead(props: {
 }
 
 /**
- * The row under the switch on a view with no row of days: the name of
- * the mode, and one fact. It has the height of the row of days, so the
- * code stands at one height in the two modes.
+ * The row under the switch: the name of the mode, and one fact. The
+ * two modes have the same row, so the code stands at one height.
  */
 export function PlayRow(props: {
   mode: string;
@@ -130,12 +128,7 @@ export function PlayMessage(props: {
   view: PlayView;
   /** True: the title is for a reader of the page alone. */
   titleHidden?: boolean;
-  /**
-   * False: no row of days on the daily view. A guest gets it, because
-   * the row reads the day and a guest sends no daily read.
-   */
-  days?: boolean;
-  /** The fact in the row under the switch, on a view with no days. */
+  /** The fact in the row under the switch. */
   fact?: React.ReactNode;
   /** The code of the view, when it has one. */
   code?: string;
@@ -155,11 +148,7 @@ export function PlayMessage(props: {
   return (
     <div className="workspace">
       <PlayHead view={props.view} label={mode}>
-        {props.view === "today" && props.days !== false ? (
-          <DayStepper />
-        ) : (
-          <PlayRow mode={mode}>{props.fact}</PlayRow>
-        )}
+        <PlayRow mode={mode}>{props.fact}</PlayRow>
         {props.code === undefined ? (
           <EmptyCode />
         ) : (

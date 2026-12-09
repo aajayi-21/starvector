@@ -1026,7 +1026,8 @@ IM1.2.
   and the side of the practice screen.
 - **The row of days.** The owner ruled on 2026-11-24 that a step back
   from today opens the results of that day. The row stands on the view
-  of the daily challenge alone.
+  of the daily challenge alone. *Note, 2026-12-08: the row is gone
+  from the Play screen. Refer to "No row of days on Play" below.*
 - **The view after a send.** The owner ruled on 2026-12-06 on the view
   after a send of the daily challenge. It has no switch between the
   two modes and no row of days. The view has two columns: the message
@@ -1039,10 +1040,10 @@ IM1.2.
   mock screens came before the build, as §16 says. Each view of Play
   with the switch has the same columns: the area of the canvas, and
   the side. The switch is the first line of the side. Below it are
-  one row, the code, and one line. The row is the row of days on the
-  daily challenge. On the instant trial the row has the name of the
-  mode and the sends that are left today. Thus the code is at one
-  height in the two modes.
+  one row, the code, and one line. The row has the name of the mode
+  and one fact. The fact is `Today` on the daily challenge. On the
+  instant trial it is the sends that are left today. Thus the code is
+  at one height in the two modes.
 - **Before a trial** the area of the canvas has a plate with the dimensions
   and the look of the canvas. `Get a code` is in the middle of the
   plate. The tools are dim on its edge, and no tool operates. The side
@@ -1051,8 +1052,7 @@ IM1.2.
 - **A view with a message** has the same plate. Three such views are
   the first read of a view, the closed day, and no open day. Three
   more are the limit of the day, the agreement of a guest, and the
-  closed door of §8. The closed door has no row of days, because a
-  guest sends no daily `GET`.
+  closed door of §8.
 - **The result of an instant trial** has the photo in the side, above
   the trial score. The columns do not change. Before this ruling, the
   result made the two columns equal, and that moved the switch.
@@ -1065,9 +1065,18 @@ IM1.2.
 - **`Again`** shows the top of the screen.
 - **The view after a send of the daily challenge does not change.**
   The ruling of 2026-12-06 stays: that view has no switch.
+- **No row of days on Play.** The owner ruled on 2026-12-08 that the
+  row of days and its calendar go from the Play screen. This replaces
+  the ruling of 2026-11-24 on the row. A player cannot play an earlier
+  day (§15), and the row opened the results of that day. Thus it
+  looked like a control to play that day. The results of an earlier
+  day open from Home, from Your results, and from the results screen
+  of a different day. The leaderboard keeps its own row of days and
+  its calendar. The Play screen does not read `GET /api/days`.
 - **The listing of the revealed days stays,** with a new address:
   `GET /api/days`. The row of days and the leaderboard read it. The two
-  practice paths give 404.
+  practice paths give 404. *Note, 2026-12-08: the leaderboard reads
+  it. The Play screen has no row of days.*
 - **`practice_score` is gone.** The result answer comes from the stored
   records, thus no builder of a practice answer is necessary.
 - **The load tool** (`tools/load.py`) plays an instant trial where it
