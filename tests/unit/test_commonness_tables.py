@@ -325,6 +325,7 @@ def test_the_mean_only_rule_round_trips_through_the_artifact(
             background=background, gates=GATES, render=RENDER,
             outline=OUTLINE, element=ELEMENT, placement=PLACEMENT,
             encoders=_encoders(), rule="image-mean-v1",
+            outline_background="full",
             submission_mode="mixed", clock=lambda: "2026-12-08T00:00:00Z")
 
     first = tables(lambda: rows)
@@ -352,6 +353,7 @@ def test_the_spread_rule_round_trips_through_the_artifact(tmp_path) -> None:
         background=lambda: rows, gates=GATES, render=RENDER,
         outline=OUTLINE, element=ELEMENT, placement=PLACEMENT,
         encoders=_encoders(), rule="image-mean-spread-v1",
+        outline_background="full",
         submission_mode="mixed", clock=lambda: "2026-12-08T00:00:00Z")
     assert not first.reused
     directory = tmp_path / "commonness" / ("f" * 8) / ("9" * 8)
@@ -365,6 +367,7 @@ def test_the_spread_rule_round_trips_through_the_artifact(tmp_path) -> None:
         background=no_background, gates=GATES, render=RENDER,
         outline=OUTLINE, element=ELEMENT, placement=PLACEMENT,
         encoders=_encoders(), rule="image-mean-spread-v1",
+        outline_background="full",
         submission_mode="mixed", clock=lambda: "2026-12-08T00:00:00Z")
     assert second.reused
     for name, table in first.tables.items():
@@ -378,6 +381,7 @@ def test_the_spread_rule_round_trips_through_the_artifact(tmp_path) -> None:
             background=no_background, gates=GATES, render=RENDER,
             outline=OUTLINE, element=ELEMENT, placement=PLACEMENT,
             encoders=_encoders(), rule="twice-raw-v1",
+            outline_background="full",
             submission_mode="mixed", clock=lambda: "2026-12-08T00:00:00Z")
 
 
@@ -400,3 +404,131 @@ def test_the_rule_moves_the_keys_and_the_default_keeps_them() -> None:
     # a config that does not name it: the scoring hash cannot move.
     assert config_to_json_value(plain) == config_to_json_value(named)
     assert "correction_rule" in config_to_json_value(spread)["commonness"]
+
+
+# Spec CC2: the outline background "dataset".
+
+
+def _background_with_a_synthetic_half(count: int = 6):
+    """The varied rows as the dataset half, plus rows with synthetic
+    keys and different strokes as the synthetic half, sorted by key."""
+    from pipeline.commonness import SYNTHETIC_KEY_PREFIX
+
+    rows = _varied_background(count)
+    for position in range(count):
+        # A rectangle at a box, as the generator of source B sketches.
+        low = 0.1 + 0.08 * position
+        high = low + 0.3
+        record = _record(f"a boat {position} and a tower", True)
+        record["canvas_strokes"] = [
+            {"points": [[low, low], [high, low], [high, high], [low, high],
+                        [low, low]], "group_id": None}]
+        rows.append((f"{SYNTHETIC_KEY_PREFIX}17/{position:06d}", record))
+    rows.sort(key=lambda entry: entry[0])
+    return rows
+
+
+def _ensure(tmp_path, background, outline_background, key="7"):
+    from pipeline.commonness import ensure_commonness_tables
+
+    return ensure_commonness_tables(
+        data_root=tmp_path, index=_index(), commonness_hash=key * 64,
+        background=background, gates=GATES, render=RENDER,
+        outline=OUTLINE, element=ELEMENT, placement=PLACEMENT,
+        encoders=_encoders(), rule="image-mean-v1",
+        outline_background=outline_background,
+        submission_mode="mixed", clock=lambda: "2026-12-09T00:00:00Z")
+
+
+def test_the_dataset_outline_background_reads_the_dataset_half(
+        tmp_path) -> None:
+    from pipeline.commonness import dataset_half
+
+    rows = _background_with_a_synthetic_half()
+    half = dataset_half(rows)
+    assert len(half) == 6 and len(rows) == 12
+    result = _ensure(tmp_path, lambda: rows, "dataset")
+    full = _build(rows, rule="image-mean-v1")
+    alone = _build(half, rule="image-mean-v1")
+    # The outline table comes from the dataset half, and each other
+    # table from the full background set.
+    assert np.array_equal(result.tables["outline"].commonness,
+                          alone.tables["outline"].commonness)
+    assert not np.array_equal(result.tables["outline"].commonness,
+                              full.tables["outline"].commonness)
+    for name in sorted(set(full.tables) - {"outline"}):
+        assert np.array_equal(result.tables[name].commonness,
+                              full.tables[name].commonness)
+    assert result.contributors["outline"] == 6
+    assert result.contributors["element"] == full.contributors["element"]
+    import json
+    meta = json.loads((tmp_path / "commonness" / ("f" * 8) / ("7" * 8)
+                       / "meta.json").read_text())
+    assert meta["outline_background"] == "dataset"
+    assert meta["contributors"]["outline"] == 6
+
+
+def test_a_dataset_table_does_not_read_as_a_full_table(tmp_path) -> None:
+    from pool.artifacts import ManifestError
+
+    rows = _background_with_a_synthetic_half()
+    _ensure(tmp_path, lambda: rows, "dataset")
+
+    def no_background():
+        raise AssertionError("a warm read touches no background")
+
+    assert _ensure(tmp_path, no_background, "dataset").reused
+    with pytest.raises(ManifestError, match="outline background"):
+        _ensure(tmp_path, no_background, "full")
+    # A full table names no outline background in its meta file, as each
+    # table of before CC2.
+    _ensure(tmp_path, lambda: rows, "full", key="6")
+    import json
+    meta = json.loads((tmp_path / "commonness" / ("f" * 8) / ("6" * 8)
+                       / "meta.json").read_text())
+    assert "outline_background" not in meta
+
+
+def test_a_dataset_half_with_no_sketch_stops_the_build(tmp_path) -> None:
+    from pipeline.commonness import SYNTHETIC_KEY_PREFIX
+
+    rows = [(f"pair/{position:04d}", _record(f"a tower {position}", False))
+            for position in range(3)]
+    rows += [(f"{SYNTHETIC_KEY_PREFIX}17/{position:06d}",
+              _record("a boat", True)) for position in range(3)]
+    with pytest.raises(ValueError, match="activates no outline"):
+        _ensure(tmp_path, lambda: rows, "dataset")
+
+
+def test_the_outline_background_moves_the_keys_and_the_default_keeps_them(
+        tmp_path) -> None:
+    from pipeline.commonness import commonness_config_hash
+    from pipeline.config import config_to_json_value
+
+    fit_path = tmp_path / "fit.json"
+    fit_path.write_text("{}", encoding="utf-8")
+    synthetic = {"commonness.background_count": 12,
+                 "commonness.synthetic": {"fit_config": str(fit_path),
+                                          "count": 6, "seed": 17}}
+    plain = _hash_config(**synthetic)
+    named = _hash_config(**synthetic,
+                         **{"commonness.outline_background": "full"})
+    dataset = _hash_config(**synthetic,
+                           **{"commonness.outline_background": "dataset"})
+    hashes = [commonness_config_hash(config, RENDER, "a" * 64, "b" * 64,
+                                     "c" * 64, generator_hash="d" * 64)
+              for config in (plain, named, dataset)]
+    assert hashes[0] == hashes[1] != hashes[2]
+    assert config_to_json_value(plain) == config_to_json_value(named)
+    assert config_to_json_value(dataset)["commonness"][
+        "outline_background"] == "dataset"
+
+
+def test_a_dataset_outline_background_with_no_synthetic_half_is_refused(
+) -> None:
+    from pipeline.config import ConfigError
+
+    with pytest.raises(ConfigError, match="outline_background"):
+        _hash_config(**{"commonness.outline_background": "dataset"})
+    with pytest.raises(ConfigError, match="outline_background"):
+        _hash_config(**{"commonness.outline_background": "synthetic"})

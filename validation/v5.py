@@ -166,6 +166,7 @@ def run_v5(config: ScoringConfig, fit_config: FitConfig, *,
         placement=placement,
         encoders=encoders,
         rule=config.commonness.correction_rule,
+        outline_background=config.commonness.outline_background,
         submission_mode=config.validation.submission_mode,
         clock=clock)
 

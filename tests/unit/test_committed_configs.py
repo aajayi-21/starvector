@@ -103,6 +103,28 @@ def test_the_cc1_production_configs_hold_the_refit_table() -> None:
     assert (record["verdict"], record["reviewer"]) == ("pass", "ade")
 
 
+def test_the_cc2_candidate_a_configs_differ_by_the_outline_background(
+) -> None:
+    # Spec CC2 section 4: candidate A is the mean configuration of today
+    # with the outline tables of the dataset half. That field and the
+    # tag are the two differences of the JSON documents.
+    from pipeline.config import config_to_json_value
+
+    for today, candidate in (
+            ("prod-wit-mixed-mean", "prod-wit-mixed-cc2a"),
+            ("prod-wit-photo-inst-sym-mean", "prod-wit-photo-inst-sym-cc2a")):
+        before = load_scoring_config(Path(f"configs/scoring/{today}.json"))
+        after = load_scoring_config(Path(f"configs/scoring/{candidate}.json"))
+        assert before.commonness.outline_background == "full"
+        assert after.commonness.outline_background == "dataset"
+        first = config_to_json_value(before)
+        second = config_to_json_value(after)
+        assert second["commonness"].pop("outline_background") == "dataset"
+        assert second["validation"].pop("tag") == candidate
+        first["validation"].pop("tag")
+        assert first == second
+
+
 def test_the_production_source_b_config_keeps_the_candidate_table() -> None:
     # The fit record and the V4 record name the scoring hash of this
     # table, thus the freeze does not change the file.

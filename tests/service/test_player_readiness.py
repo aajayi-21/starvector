@@ -654,6 +654,7 @@ def _flagged_world(tmp_path):
         encoders=Encoders(sketch=providers["sketch_encoder"],
                           text=providers["text_encoder"]),
         rule=parsed.commonness.correction_rule,
+        outline_background=parsed.commonness.outline_background,
         submission_mode="mixed", clock=_clock)
     return fixture, str(flagged_path)
 
