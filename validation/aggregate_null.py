@@ -105,7 +105,7 @@ def population_rates(config: NullConfig, *, corrected: bool,
         for _ in range(config.players):
             mask = rng.random(config.days) < attendance
             n = int(mask.sum())
-            if n < aggregate.ELIGIBLE_TRIAL_FLOOR:
+            if n < aggregate.REPORT_TRIAL_FLOOR:
                 continue
             beaten = _beaten_counts(rng, n, config.decoys,
                                     day_terms[mask] if rho else None, rho)

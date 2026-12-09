@@ -154,7 +154,7 @@ _SKILL_INACTIVE = json.dumps({
     "active": False,
     "player_count": 0,
     "eligible_count": 0,
-    "eligibility_floor": aggregate.ELIGIBLE_TRIAL_FLOOR,
+    "eligibility_floor": aggregate.REPORT_TRIAL_FLOOR,
     "recomputed_floor": None,
     "fit_floor": aggregate.FIT_PLAYER_FLOOR,
     "provisional": True,

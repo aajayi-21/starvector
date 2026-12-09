@@ -261,7 +261,7 @@ def test_each_gated_body_is_a_complete_view(tmp_path) -> None:
         for name in _REQUIRED:
             assert name in view, name
         # The floors travel from the module that owns them.
-        assert view["eligibility_floor"] == aggregate.ELIGIBLE_TRIAL_FLOOR
+        assert view["eligibility_floor"] == aggregate.REPORT_TRIAL_FLOOR
         assert view["fit_floor"] == aggregate.FIT_PLAYER_FLOOR
 
 

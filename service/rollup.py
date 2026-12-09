@@ -308,7 +308,7 @@ def skill_board_value(pairs: list[dict], *, scoring_hash: str,
     points = {pair["player"]: aggregate.population_point(
         pair["n"], pair["s_statistic"]) for pair in usable}
     eligible = [pair for pair in usable
-                if pair["n"] >= aggregate.ELIGIBLE_TRIAL_FLOOR]
+                if pair["n"] >= aggregate.REPORT_TRIAL_FLOOR]
     eligible_points = [points[pair["player"]] for pair in eligible]
     fit = aggregate.fit_population(eligible_points)
     body: dict[str, JsonValue] = {
@@ -320,7 +320,7 @@ def skill_board_value(pairs: list[dict], *, scoring_hash: str,
         "active": len(eligible) >= 1,
         "player_count": len(usable),
         "eligible_count": len(eligible),
-        "eligibility_floor": aggregate.ELIGIBLE_TRIAL_FLOOR,
+        "eligibility_floor": aggregate.REPORT_TRIAL_FLOOR,
         "recomputed_floor": None,
         "fit_floor": aggregate.FIT_PLAYER_FLOOR,
         "provisional": len(eligible) < aggregate.FIT_PLAYER_FLOOR,
