@@ -653,6 +653,7 @@ def _flagged_world(tmp_path):
         element=element_config(parsed), placement=placement_config(parsed),
         encoders=Encoders(sketch=providers["sketch_encoder"],
                           text=providers["text_encoder"]),
+        rule=parsed.commonness.correction_rule,
         submission_mode="mixed", clock=_clock)
     return fixture, str(flagged_path)
 

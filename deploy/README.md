@@ -558,3 +558,73 @@ owner stay on the page.
   configuration, thus load the new `deploy/Caddyfile` with this code.
 - `curl -s -o /dev/null -w "%{http_code}" https://<domain>/api/practice`
   shows 404.
+
+## 11. A new scoring configuration (spec CC1)
+
+The pages and the boards read the rows of one scoring configuration:
+the configuration that `scoring_config` in `service.json` names. A
+change of that field thus needs the rows of the new configuration for
+each send of the earlier one. The server does not start with a send
+that has no row of its configuration, and its message names the two
+commands below. The change of spec CC1 touches no file in `web/`, thus
+it needs no new build of the web app.
+
+On the laptop, send the commonness tables of the new configuration. The
+box cannot make them, because it does not hold the background set:
+
+```
+ssh <box> 'mkdir -p staging/data/commonness/fff3dddd'
+rsync -a data/commonness/fff3dddd/172ba4ca <box>:staging/data/commonness/fff3dddd/
+```
+
+On the box, at a time that is not near the rollover hour:
+
+1. Get the code, and copy the tables to the app directory:
+
+   ```
+   cd /srv/starvector/app && sudo -u starvector git pull && sudo -u starvector uv sync
+   sudo rsync -a --chown=starvector:starvector \
+       ~/staging/data/commonness/ /srv/starvector/app/data/commonness/
+   ```
+
+2. Stop the server at a time when no instant send waits for its result.
+   A send with no result at the stop stays pending after the change
+   (spec CC1 §12.6).
+
+   ```
+   sudo systemctl stop starvector
+   ```
+
+3. Write the rows of the new configuration. The command scores each
+   send of each revealed day and each instant send with a result again,
+   from the provider cache. It changes no stored row. Its last line
+   gives the command of step 4 with the scoring hash.
+
+   ```
+   sudo sv day rescore --config configs/scoring/prod-wit-mixed-mean.json
+   ```
+
+4. Write the boards of the new configuration:
+
+   ```
+   sudo sv rollup assemble --scoring-config-hash <the hash of step 3>
+   ```
+
+5. In `/etc/starvector/service.json`, set
+   `"scoring_config": "configs/scoring/prod-wit-mixed-mean.json"`, and
+   start the server:
+
+   ```
+   sudo systemctl start starvector
+   sudo journalctl -u starvector -n 20
+   ```
+
+   If the journal says that sends have no row for the active scoring
+   configuration, a day closed or a send came in after step 3. Do steps
+   3 and 4 again, and start the server again.
+
+6. Open the reveal of a day before the change and the leaderboard. The
+   two show the scores of the new configuration (spec CC1, ruling O8).
+
+To go back, do steps 2 to 5 with the earlier config: the sends after
+the change then get the rows of the earlier configuration.

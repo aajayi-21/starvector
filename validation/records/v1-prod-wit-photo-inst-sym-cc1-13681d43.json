@@ -1,0 +1,53 @@
+{
+  "code_version": "dev",
+  "commonness_config_hash": "807b368ad7a333c8b12e167b2b2aab49cfc1c33a5a26eb34cc8b12d2997071a5",
+  "created_at": "2026-12-08T04:08:43.343439+00:00",
+  "dataset_bytes_retrieved": 0,
+  "dataset_config_hash": "78aac91bd7eda678912b36deb93b9c400e15009952660c085ac1961a9e35bb8a",
+  "date": "",
+  "dev_only": false,
+  "first_rank_fraction": 0.525,
+  "fit_record": "validation/records/fit-prod-wit-43b3ca6a.json",
+  "fusion_weights": {
+    "element": 0.5,
+    "outline": 0.5
+  },
+  "fusion_weights_fitted": true,
+  "harness": "v1",
+  "harness_config_hash": "13681d43d422269b57a33937fb5ee68f3c094af0ca7c029ed0555c561321f2ad",
+  "index_id": "1d96894ea3db370892181fdddeaa39dc784e990cfb2f28cb33804b5ded127e31",
+  "mean_trial_score": 0.995122,
+  "median_rank": 1.0,
+  "notes": "",
+  "pair_count": 200,
+  "preparation_version_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "provider_usage": {
+    "describer": {
+      "cache_hits": 200,
+      "posts": 0
+    },
+    "image_encoder": {
+      "cache_hits": 0,
+      "posts": 0
+    },
+    "sketch_encoder": {
+      "cache_hits": 1339,
+      "posts": 0
+    },
+    "text_encoder": {
+      "cache_hits": 2988,
+      "posts": 0
+    },
+    "union_text_encoder": {
+      "cache_hits": 573,
+      "posts": 0
+    }
+  },
+  "reference_first": 0.000628,
+  "reference_top_ten": 0.006278,
+  "reviewer": "",
+  "scoring_config_hash": "34e7dab39f3e2665cc9d2bd1ad91a24b2dc1fcb4e39797f6598e304a7bfb93c9",
+  "tag": "prod-wit-photo-inst-sym-cc1",
+  "top_ten_fraction": 0.875,
+  "verdict": "pending"
+}

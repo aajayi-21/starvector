@@ -39,6 +39,21 @@ ChannelName = str
 # One number for each pool image: length N, ascending image_id.
 PoolScores = NDArray[np.float32]
 
+# The rule of the Layer 5 commonness correction (spec CC1). The rule
+# that builds the tables of a channel is the rule that reads them.
+# "twice-raw-v1" is 2 * raw minus the commonness score (architecture
+# section 13.1).
+# "image-mean-spread-v1" standardizes the submission, subtracts the
+# commonness score of the image, and divides by its commonness spread.
+# "image-mean-v1" standardizes the submission and subtracts the
+# commonness score of the image, with no division: the candidate that
+# the owner asked to measure on 2026-12-08 (spec CC1 section 12.9).
+CorrectionRule = Literal["twice-raw-v1", "image-mean-spread-v1",
+                         "image-mean-v1"]
+CORRECTION_RULES: tuple[CorrectionRule, ...] = ("twice-raw-v1",
+                                                "image-mean-spread-v1",
+                                                "image-mean-v1")
+
 # Fusion weight table (spec P2 decision D12).
 Weights = Mapping[ChannelName, float]
 
@@ -228,6 +243,26 @@ class PoolIndex:
 
 
 @dataclass(frozen=True, slots=True)
+class CommonnessTable:
+    """The commonness tables of one channel (spec CC1 ruling O3).
+
+    rule names the correction that built the tables and reads them.
+    commonness holds the commonness score of each pool image, length N.
+    With "twice-raw-v1" it is the mean raw score across the background
+    set. With "image-mean-spread-v1" and "image-mean-v1" it is the mean
+    of the standardized score across the background set. spread holds
+    the commonness spread of each pool image, length N: the standard
+    deviation of the standardized score across the background set. It
+    is an array with "image-mean-spread-v1", and None with the two
+    other rules.
+    """
+
+    rule: CorrectionRule
+    commonness: PoolScores
+    spread: PoolScores | None
+
+
+@dataclass(frozen=True, slots=True)
 class ScoringContext:
     """The frozen parameter surface of one scoring configuration.
 
@@ -247,7 +282,7 @@ class ScoringContext:
     element: ElementConfig
     placement: PlacementConfig
     weights: Weights
-    commonness: Mapping[ChannelName, PoolScores]
+    commonness: Mapping[ChannelName, CommonnessTable]
     scoring_config_hash: str
     commonness_config_hash: str
 

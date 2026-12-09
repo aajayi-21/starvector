@@ -9,10 +9,11 @@ the set of targets.
 """
 
 import threading
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from core.canonical import JsonValue
 from core.types import TrialCounts
 from service import instant, instant_store
 from service.instant import Owner, RecordNumbers
@@ -194,12 +195,19 @@ class InstantBook:
             [entry.counts for entry in settled])
 
 
-def build_book(store: Path) -> InstantBook:
+RowOf = Callable[[str, instant_store.SendRecord, instant_store.ResultRecord],
+                 Mapping[str, JsonValue]]
+
+
+def build_book(store: Path, row_of: RowOf | None = None) -> InstantBook:
     """Read the store into a new book, and check the chain.
 
     The scan reads each start, each send, and each result. A chain with
     a fault raises: a store with a removed or a changed send does not
-    start as a good one.
+    start as a good one. row_of, when given, gives the row of each
+    settled send from its date, its send, and its result: the server
+    gives the row of its active scoring configuration (spec CC1 O6).
+    With no row_of, the book reads the stored row of each result.
     """
     book = InstantBook()
     sends: list[instant_store.SendRecord] = []
@@ -216,6 +224,8 @@ def build_book(store: Path) -> InstantBook:
                 continue
             sends.append(send)
             result = instant_store.read_result_or_none(store, date, trial_id)
+            if result is not None and row_of is not None:
+                result = replace(result, row=dict(row_of(date, send, result)))
             if result is not None:
                 results.append(result)
     rows = [instant.ChainRow(

@@ -186,6 +186,14 @@ board (spec A2 §9.5) is in the file, and so is a player below the
 30-trial floor of the skill board: the floors are rules of the
 boards, and a database with some trials removed is a biased sample.
 
+*Note, 2026-12-08 (spec CC1 §12.10):* rule 3 changes. The trial row of a
+send is the row of the active configuration, the configuration that the
+config file of the server names. For a day of that configuration it
+is the pinned row. For a day of an earlier configuration it is the
+adjacent row of a rescore. The table `meta` names the configuration, and a send with
+no row of it stops the build. A row of a different configuration is not
+in the file.
+
 ---
 
 ## 6. What the file holds

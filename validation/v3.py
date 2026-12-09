@@ -150,7 +150,9 @@ def run_v3(config: ScoringConfig, fit_config: FitConfig, *,
         gates=gates, render=loaded.render,
         outline=outline_config(config), element=element_config(config),
         placement=placement,
-        encoders=encoders, submission_mode=config.validation.submission_mode,
+        encoders=encoders,
+        rule=config.commonness.correction_rule,
+        submission_mode=config.validation.submission_mode,
         clock=clock,
         required_channels=tuple(name for name in required
                                 if name in weights))

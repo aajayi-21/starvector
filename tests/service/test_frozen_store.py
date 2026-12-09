@@ -194,7 +194,9 @@ def test_no_stored_file_changes(world) -> None:
     assert index.verify(world.root, target) == []
     public.build(world.root, world.data, world.out / "public",
                  snapshot_date=NOW.date().isoformat(),
-                 built_at=NOW.isoformat(), version="frozen-store-test")
+                 built_at=NOW.isoformat(), version="frozen-store-test",
+                 scoring_config=world.config.scoring_config,
+                 providers=world.providers)
     assert public.check(world.out / "public") == []
     assert manifest_of(world.root) == before
 

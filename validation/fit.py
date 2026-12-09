@@ -359,6 +359,7 @@ def collect_fit_data(scoring: ScoringConfig, fit_config: FitConfig, *,
         commonness_hash=commonness_hash, background=background,
         gates=gates, render=loaded.render, outline=outline, element=element,
         placement=placement, encoders=encoders,
+        rule=scoring.commonness.correction_rule,
         submission_mode=scoring.validation.submission_mode, clock=clock,
         required_channels=("outline", "element"))
     pool_tables = ensure_commonness_tables(
@@ -366,6 +367,7 @@ def collect_fit_data(scoring: ScoringConfig, fit_config: FitConfig, *,
         commonness_hash=commonness_hash, background=background,
         gates=gates, render=loaded.render, outline=outline, element=element,
         placement=placement, encoders=encoders,
+        rule=scoring.commonness.correction_rule,
         submission_mode=scoring.validation.submission_mode, clock=clock,
         required_channels=pool_required)
 

@@ -124,7 +124,8 @@ def _build(world, name: str = "out") -> Path:
     out = world["base"] / name
     public.build(world["root"], Path(world["config"].data_root), out,
                  snapshot_date="2026-12-04", built_at=NOW.isoformat(),
-                 version="test")
+                 version="test",
+                 scoring_config=world["config"].scoring_config)
     return out
 
 
@@ -335,7 +336,8 @@ def test_a_changed_send_in_the_store_stops_the_build(world,
     path.unlink()
     with pytest.raises(public.PublicBuildError, match="chain"):
         public.build(copy, Path(world["config"].data_root), tmp_path / "out",
-                     snapshot_date="2026-12-04", built_at=NOW.isoformat())
+                     snapshot_date="2026-12-04", built_at=NOW.isoformat(),
+                     scoring_config=world["config"].scoring_config)
 
 
 def test_each_example_of_the_readme_runs(world) -> None:

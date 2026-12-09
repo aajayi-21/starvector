@@ -22,6 +22,12 @@ pool is a production pool, and a public beacon picked its target. The
 chain table holds each send of the store, with or without a result:
 its rows hold digests alone, and a reader walks the full chain.
 
+The scores are the scores of one scoring configuration, the active
+configuration. The server names it and the pages show it (spec CC1
+rulings O6 and O8). A send of an earlier configuration is in with its
+adjacent row, and the build stops when that row is not there.
+meta.scoring_config_hash names the configuration.
+
 The store files stay the source of truth (CLAUDE.md I4). The build
 reads the store and does not read the private index file, thus a stale
 index cannot put a row of an earlier build in a public file. The build
@@ -41,6 +47,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -48,8 +55,8 @@ from core.intake import IntakeError, validate_submission
 from pipeline.config import intake_gates, load_scoring_config
 from pipeline.context import PreparationRecord, load_preparation_record
 from pool.preparation.config import load_preparation_config
-from service import (credits, day_scores, guests, instant, instant_store,
-                     notice, store)
+from service import (active_rows, credits, day_scores, guests, instant,
+                     instant_store, notice, scoring, store)
 from service.config import ServiceConfigError, load_service_config
 from service.day import day_commitment
 from service.pick_rule import instant_faults, vp1_faults
@@ -399,6 +406,33 @@ class PublicBuildError(RuntimeError):
 
 
 @dataclass(frozen=True, slots=True)
+class ActiveConfig:
+    """The scoring configuration of the scores of a snapshot (spec CC1).
+
+    path is the config file that the server names, and scoring_hash is
+    its scoring hash.
+    """
+
+    path: str
+    scoring_hash: str
+
+
+def _config_row(scoring_hash: str, path: str) -> tuple[str, str, str, str]:
+    """One row of the configs table: the hash, the path, the full text
+    of the config, and its weights."""
+    config_text = Path(path).read_text(encoding="utf-8")
+    return (scoring_hash, path, config_text,
+            _json(json.loads(config_text)["fusion"]["weights"]))
+
+
+def _missing_row(where: str, active: ActiveConfig) -> PublicBuildError:
+    return PublicBuildError(
+        f"{where}: no row for the active scoring configuration "
+        f"{active.scoring_hash[:8]} - run sv day rescore --config "
+        f"{active.path}, as for a start of the server")
+
+
+@dataclass(frozen=True, slots=True)
 class PublicDay:
     """One day that a snapshot holds, with the facts of its pool."""
 
@@ -477,19 +511,26 @@ def _round_time(record: store.DayRecord) -> str | None:
 
 
 def _day_rank(data_root: Path, record: store.DayRecord,
-              submissions: tuple[str, ...]) -> float | None:
+              submissions: tuple[str, ...],
+              active: ActiveConfig) -> float | None:
     """The day rank of spec AG1 section 5, or None for a day with no send.
 
-    A day with sends and no day-score file stops the build with the
-    command that makes the file: a public file with a missing day rank
-    is a check on a sample that nobody chose.
+    The day rank is of the active configuration, as the scores are. A
+    day with sends and no day-score file stops the build with the
+    command that makes the file. A public file with a missing day rank
+    is a check on a sample that nobody chose. At the pinned
+    configuration that command is day-scores. At a different
+    configuration it is the rescore, which writes the rows and the
+    day-score file together.
     """
     if not submissions:
         return None
     try:
         return day_scores.read_day_rank(data_root, record.day,
-                                        record.scoring_config_hash)
+                                        active.scoring_hash)
     except day_scores.DayScoresError as error:
+        if active.scoring_hash != record.scoring_config_hash:
+            raise _missing_row(f"day {record.day}", active) from error
         raise PublicBuildError(str(error)) from error
 
 
@@ -691,8 +732,8 @@ def _credit_of(credit_cache: dict[str, dict], data_root: Path,
 
 def _fill_instant(connection: sqlite3.Connection, root: Path,
                   data_root: Path, trials: list[PublicInstant],
-                  names: dict[str, str],
-                  credit_cache: dict[str, dict]) -> dict[str, int]:
+                  names: dict[str, str], credit_cache: dict[str, dict],
+                  active: ActiveConfig) -> dict[str, int]:
     """Write the instant tables (spec IM1 section 13), and answer the
     facts for the meta table.
 
@@ -747,7 +788,11 @@ def _fill_instant(connection: sqlite3.Connection, root: Path,
             raise PublicBuildError(
                 f"{where}: Layer 0 does not read the send: {error}"
                 ) from error
-        row = result.row
+        try:
+            row = active_rows.active_instant_row(
+                data_root, trial.date, send, result, active.scoring_hash)
+        except store.StoreError as error:
+            raise _missing_row(where, active) from error
         moment = pulse_time(send.beacon_round,
                             chain_named(send.beacon_chain))
         connection.execute(
@@ -758,7 +803,7 @@ def _fill_instant(connection: sqlite3.Connection, root: Path,
              _seconds_between(start.started_at, send.received_at),
              result.target_id, float(row["p"]), int(row["target_rank"]),
              int(row["decoy_count"]), int(row["beaten"]), int(row["tied"]),
-             send.scoring_config_hash, send.preparation_version_id,
+             str(row["scoring_config_hash"]), send.preparation_version_id,
              trial.preparation.pool_label, send.pool_count, send.pool_root,
              send.beacon_chain, send.beacon_round,
              datetime.datetime.fromtimestamp(moment, datetime.UTC)
@@ -824,10 +869,17 @@ def _fill_instant(connection: sqlite3.Connection, root: Path,
 
 
 def _fill(connection: sqlite3.Connection, root: Path, data_root: Path,
-          days: list[PublicDay],
-          trials: list[PublicInstant] | None = None) -> dict[str, int]:
-    """Write each public row, and answer the facts for the meta table."""
-    trials = trials or []
+          days: list[PublicDay], trials: list[PublicInstant],
+          active: ActiveConfig) -> dict[str, int]:
+    """Write each public row, and answer the facts for the meta table.
+
+    The trial rows are the rows of the active configuration. The
+    configs table holds that configuration and the configuration of the
+    open of each day.
+    """
+    if days or trials:
+        connection.execute("INSERT INTO configs VALUES (?, ?, ?, ?)",
+                           _config_row(active.scoring_hash, active.path))
     names = _public_names(root, _players_of(root, days, trials))
     credit_cache: dict[str, dict] = {}
     gate_cache: dict[str, tuple] = {}
@@ -853,7 +905,7 @@ def _fill(connection: sqlite3.Connection, root: Path, data_root: Path,
              record.revealed_at, record.scoring_config_hash,
              record.preparation_version_id, day.preparation.pool_label,
              day.preparation.image_count, len(submissions),
-             _day_rank(data_root, record, submissions)))
+             _day_rank(data_root, record, submissions, active)))
 
         release_path = day.preparation.pool_release_record_path
         if release_path not in credit_cache:
@@ -940,9 +992,13 @@ def _fill(connection: sqlite3.Connection, root: Path, data_root: Path,
                     (name, shown, position, relation["relation"],
                      relation["of"][0], relation["of"][1]))
 
-        for player, pinned, row in _trial_files(root, name):
+        for player, pinned, _stored in _trial_files(root, name):
             if not pinned:
                 continue
+            row = active_rows.read_daily_row(root, record, player,
+                                             active.scoring_hash)
+            if row is None:
+                raise _missing_row(f"day {name}, player {player}", active)
             shown = names[player]
             first_day.setdefault(shown, name)
             trial_count[shown] = trial_count.get(shown, 0) + 1
@@ -972,7 +1028,7 @@ def _fill(connection: sqlite3.Connection, root: Path, data_root: Path,
              first_day[shown], trial_count.get(shown, 0)))
     return {"withheld_count": withheld_count,
             **_fill_instant(connection, root, data_root, trials, names,
-                            credit_cache)}
+                            credit_cache, active)}
 
 
 def code_version() -> str:
@@ -992,9 +1048,15 @@ def _row_counts(connection: sqlite3.Connection) -> dict[str, int]:
 
 
 def build(root: Path, data_root: Path, out_dir: Path, *,
-          snapshot_date: str, built_at: str,
-          version: str = "unknown") -> Path:
+          snapshot_date: str, built_at: str, scoring_config: str,
+          version: str = "unknown",
+          providers: Mapping[str, object] | None = None) -> Path:
     """Make one snapshot directory, and answer the path of its database.
+
+    scoring_config is the path of the active scoring config, the config
+    that the server names. Each score in the file is a score of that
+    configuration (spec CC1). providers holds injected provider slots
+    for its scoring hash, as in tests.
 
     The database lands in a temporary file and os.replace puts it in
     position, thus a reader does not see a half-built file. The same
@@ -1003,14 +1065,18 @@ def build(root: Path, data_root: Path, out_dir: Path, *,
     Raises PublicBuildError and writes no database when a fence does
     not hold (spec R1 section 12): a day with no readable preparation
     record, a commitment that does not agree, a response that Layer 0
-    does not read, a target with no source page, or a player with no
-    identifier record.
+    does not read, a target with no source page, a player with no
+    identifier record, or a send with no row for the active
+    configuration.
     """
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", snapshot_date):
         raise PublicBuildError(
             f"the snapshot date must be YYYY-MM-DD, got {snapshot_date!r}")
     days = public_days(root)
     trials = public_instant(root)
+    active = ActiveConfig(
+        path=scoring_config,
+        scoring_hash=scoring.config_scoring_hash(scoring_config, providers))
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / f"starvector-public-{snapshot_date}.sqlite"
     handle, temporary = tempfile.mkstemp(dir=out_dir, suffix=".tmp")
@@ -1020,11 +1086,12 @@ def build(root: Path, data_root: Path, out_dir: Path, *,
         connection = sqlite3.connect(temporary)
         try:
             connection.executescript(_SCHEMA)
-            facts = _fill(connection, root, data_root, days, trials)
+            facts = _fill(connection, root, data_root, days, trials, active)
             counts = _row_counts(connection)
             meta = {
                 "schema_version": str(SCHEMA_VERSION),
                 "snapshot_date": snapshot_date,
+                "scoring_config_hash": active.scoring_hash,
                 "built_at": built_at,
                 "code_version": version,
                 "license": LICENSE_NAME,
@@ -1189,12 +1256,20 @@ it with no other tool.
 
 ## What is in the file
 
-A trial is in the file when its day is revealed, the day is a day of a
-production pool, and the trial row is the one that the day published.
-An instant trial is in the file when it has a result, its pool is a
-production pool, and the public beacon picked its target.
+A trial is in the file when its day is revealed and the day is a day of
+a production pool. An instant trial is in the file when it has a
+result, its pool is a production pool, and the public beacon picked its
+target.
 No other rule removes a trial: a player with one trial is in the file,
 and so is a player below the floors of the game's boards.
+
+Each score in the file, of a day and of an instant trial, is a score of
+one scoring configuration: the configuration that the game shows. The
+key `scoring_config_hash` of `meta` names it, and `configs` holds its
+text. A trial that an earlier configuration scored is in with the score
+of this configuration, as on the pages of the game.
+`days.scoring_config_hash` names the configuration that the day opened
+with.
 
 | Table | Rows |
 |---|---|
@@ -1206,7 +1281,7 @@ and so is a player below the floors of the game's boards.
 | `players` | a player with a response in the file | `player` is the username. `named` is 0 for a player whose account is gone: `player` is then an anonymous identifier, the same one in each snapshot |
 | `days` | a revealed day | `trial_code` is what the players saw. `target_id` names the photograph. `protocol` says how the target was picked: see below |
 | `targets` | the photograph of a revealed day | `page` is the source page, where the author and the license are named |
-| `configs` | the scoring configuration of a day | `config_json` is the full configuration text, and `weights_json` its channel weights |
+| `configs` | a scoring configuration: the configuration of the scores, and the configuration that each day opened with | `config_json` is the full configuration text, and `weights_json` its channel weights |
 | `submissions` | a response | `received_at` and `started_at` are UTC times. `seconds_from_start` is the time from the first opening of the drawing screen to the send. `record_json` is the raw response |
 | `impressions` | one typed impression of a response | `position`, `text` |
 | `strokes` | one sketch stroke | `points_json` is the point sequence, each point an x and a y from 0 to 1. A stroke has no time |
@@ -1687,7 +1762,9 @@ def main(argv: list[str] | None = None) -> int:
             target = build(
                 root, Path(service_config.data_root), arguments.out,
                 snapshot_date=arguments.date or instant.date().isoformat(),
-                built_at=instant.isoformat(), version=code_version())
+                built_at=instant.isoformat(),
+                scoring_config=service_config.scoring_config,
+                version=code_version())
             faults = check(arguments.out)
             for line in summary_lines(arguments.out):
                 print(line)

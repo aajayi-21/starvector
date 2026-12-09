@@ -1,0 +1,89 @@
+{
+  "ablations": [
+    {
+      "cost": 0.015295,
+      "holdout_objective": 0.884011,
+      "readable_trials": {
+        "source1": 150,
+        "source2": 300
+      },
+      "refit_weights": {
+        "element": 0.95,
+        "placement": 0.050000000000000044
+      },
+      "removed": "outline"
+    },
+    {
+      "cost": 0.07269,
+      "holdout_objective": 0.826616,
+      "readable_trials": {
+        "source1": 150,
+        "source2": 154
+      },
+      "refit_weights": {
+        "outline": 0.1,
+        "placement": 0.9
+      },
+      "removed": "element"
+    },
+    {
+      "cost": 0.000289,
+      "holdout_objective": 0.899017,
+      "readable_trials": {
+        "source1": 150,
+        "source2": 300
+      },
+      "refit_weights": {
+        "element": 0.5,
+        "outline": 0.5
+      },
+      "removed": "placement"
+    }
+  ],
+  "channel_set": [
+    "outline",
+    "element",
+    "placement"
+  ],
+  "code_version": "dev",
+  "commonness_config_hash": "cf632e7ab824edd33077a225def180862dab178f86b57a53b40c08c09ac9ffc9",
+  "commonness_contributors": {
+    "pool": {
+      "element": 1000,
+      "outline": 739,
+      "placement": 239
+    },
+    "union": {
+      "element": 1000,
+      "outline": 739,
+      "placement": 239
+    }
+  },
+  "created_at": "2026-12-08T04:12:09.259076+00:00",
+  "date": "",
+  "dev_only": false,
+  "fit_config_hash": "5098880a66adac7708cec52963257bfa438f36221c7228daa3debd6a3658d8b6",
+  "full_holdout_objective": 0.899306,
+  "full_weights": {
+    "element": 0.45,
+    "outline": 0.45,
+    "placement": 0.1
+  },
+  "generator_config_hash": "36469be1161497a9fcdf10a3152d7ef654869bc1dcd580dd6580143cb4808607",
+  "harness": "v4",
+  "harness_config_hash": "eb8648c44e4ef26cae3a31c2c00c8415e0ffa5e5165674c5027d05d8b7e80ba6",
+  "index_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "notes": "",
+  "objective_basis": "mixed",
+  "placement_ablation_line": 0.01,
+  "placement_alive": true,
+  "placement_earns_its_place": false,
+  "placement_signal": 0.939743,
+  "preparation_version_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "reviewer": "",
+  "scoring_config_hash": "a50b853076c53c482bfb85511076a3d209ed81345e093a3e60ea86bfbd53c915",
+  "synthetic_count": 300,
+  "synthetic_seed": 20260810,
+  "tag": "prod-wit-cc1",
+  "verdict": "pending"
+}

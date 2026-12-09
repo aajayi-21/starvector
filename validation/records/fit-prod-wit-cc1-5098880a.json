@@ -1,0 +1,3046 @@
+{
+  "code_version": "dev",
+  "commonness_config_hash": "cf632e7ab824edd33077a225def180862dab178f86b57a53b40c08c09ac9ffc9",
+  "commonness_contributors": {
+    "pool": {
+      "element": 1000,
+      "outline": 739,
+      "placement": 239
+    },
+    "union": {
+      "element": 1000,
+      "outline": 739,
+      "placement": 239
+    }
+  },
+  "created_at": "2026-12-08T04:07:26.848746+00:00",
+  "curve": {
+    "line": [
+      {
+        "objective": 0.992459,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 1.0
+        }
+      },
+      {
+        "objective": 0.993959,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.95
+        }
+      },
+      {
+        "objective": 0.995072,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.9
+        }
+      },
+      {
+        "objective": 0.995755,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.85
+        }
+      },
+      {
+        "objective": 0.996226,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.8
+        }
+      },
+      {
+        "objective": 0.996385,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.75
+        }
+      },
+      {
+        "objective": 0.996331,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.7
+        }
+      },
+      {
+        "objective": 0.996152,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.65
+        }
+      },
+      {
+        "objective": 0.995772,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.6
+        }
+      },
+      {
+        "objective": 0.995207,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.55
+        }
+      },
+      {
+        "objective": 0.99448,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.5,
+          "outline": 0.5
+        }
+      },
+      {
+        "objective": 0.993589,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.55,
+          "outline": 0.44999999999999996
+        }
+      },
+      {
+        "objective": 0.992514,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.6,
+          "outline": 0.4
+        }
+      },
+      {
+        "objective": 0.990925,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.65,
+          "outline": 0.35
+        }
+      },
+      {
+        "objective": 0.988911,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.7,
+          "outline": 0.30000000000000004
+        }
+      },
+      {
+        "objective": 0.986243,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.75,
+          "outline": 0.25
+        }
+      },
+      {
+        "objective": 0.982898,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.8,
+          "outline": 0.19999999999999996
+        }
+      },
+      {
+        "objective": 0.979005,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.85,
+          "outline": 0.15000000000000002
+        }
+      },
+      {
+        "objective": 0.974811,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.9,
+          "outline": 0.09999999999999998
+        }
+      },
+      {
+        "objective": 0.969846,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 0.95,
+          "outline": 0.050000000000000044
+        }
+      },
+      {
+        "objective": 0.96431,
+        "readable_trials": {
+          "source1": 300
+        },
+        "weights": {
+          "element": 1.0,
+          "outline": 0.0
+        }
+      }
+    ],
+    "simplex": [
+      {
+        "objective": 0.570185,
+        "readable_trials": {
+          "source1": 0,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.0,
+          "placement": 1.0
+        }
+      },
+      {
+        "objective": 0.81652,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.05,
+          "placement": 0.95
+        }
+      },
+      {
+        "objective": 0.816604,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.1,
+          "placement": 0.9
+        }
+      },
+      {
+        "objective": 0.816496,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.15,
+          "placement": 0.85
+        }
+      },
+      {
+        "objective": 0.816203,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.2,
+          "placement": 0.8
+        }
+      },
+      {
+        "objective": 0.815679,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.25,
+          "placement": 0.75
+        }
+      },
+      {
+        "objective": 0.814871,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.3,
+          "placement": 0.7
+        }
+      },
+      {
+        "objective": 0.813535,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.35,
+          "placement": 0.65
+        }
+      },
+      {
+        "objective": 0.811627,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.4,
+          "placement": 0.6
+        }
+      },
+      {
+        "objective": 0.809035,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.45,
+          "placement": 0.55
+        }
+      },
+      {
+        "objective": 0.805761,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.5,
+          "placement": 0.5
+        }
+      },
+      {
+        "objective": 0.801621,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.55,
+          "placement": 0.45
+        }
+      },
+      {
+        "objective": 0.796891,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.6,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.791637,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.65,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.786225,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.7,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.780756,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.75,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.775312,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.8,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.770417,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.85,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.765705,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.9,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.761206,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 0.95,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.756806,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 138
+        },
+        "weights": {
+          "element": 0.0,
+          "outline": 1.0,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.863516,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.0,
+          "placement": 0.95
+        }
+      },
+      {
+        "objective": 0.879284,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.05,
+          "placement": 0.9
+        }
+      },
+      {
+        "objective": 0.880501,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.1,
+          "placement": 0.85
+        }
+      },
+      {
+        "objective": 0.880785,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.15,
+          "placement": 0.8
+        }
+      },
+      {
+        "objective": 0.880654,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.2,
+          "placement": 0.75
+        }
+      },
+      {
+        "objective": 0.880284,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.25,
+          "placement": 0.7
+        }
+      },
+      {
+        "objective": 0.879637,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.3,
+          "placement": 0.65
+        }
+      },
+      {
+        "objective": 0.878874,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.35,
+          "placement": 0.6
+        }
+      },
+      {
+        "objective": 0.877823,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.4,
+          "placement": 0.55
+        }
+      },
+      {
+        "objective": 0.876367,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.45,
+          "placement": 0.5
+        }
+      },
+      {
+        "objective": 0.874273,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.5,
+          "placement": 0.45
+        }
+      },
+      {
+        "objective": 0.871596,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.55,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.868244,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.6,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.864104,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.65,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.85961,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.7,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.854653,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.75,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.84924,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.8,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.843741,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.85,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.838303,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.9,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.832923,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.05,
+          "outline": 0.95,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.872288,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.0,
+          "placement": 0.9
+        }
+      },
+      {
+        "objective": 0.886006,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.05,
+          "placement": 0.85
+        }
+      },
+      {
+        "objective": 0.888595,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.1,
+          "placement": 0.8
+        }
+      },
+      {
+        "objective": 0.889646,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.15,
+          "placement": 0.75
+        }
+      },
+      {
+        "objective": 0.890206,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.2,
+          "placement": 0.7
+        }
+      },
+      {
+        "objective": 0.890581,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.25,
+          "placement": 0.65
+        }
+      },
+      {
+        "objective": 0.890662,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.3,
+          "placement": 0.6
+        }
+      },
+      {
+        "objective": 0.890632,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.35,
+          "placement": 0.55
+        }
+      },
+      {
+        "objective": 0.890329,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.4,
+          "placement": 0.5
+        }
+      },
+      {
+        "objective": 0.889661,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.45,
+          "placement": 0.45
+        }
+      },
+      {
+        "objective": 0.88857,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.5,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.887075,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.55,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.884924,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.6,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.88219,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.65,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.878928,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.7,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.874924,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.75,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.870427,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.8,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.865779,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.85,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.860889,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.1,
+          "outline": 0.9,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.877676,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.0,
+          "placement": 0.85
+        }
+      },
+      {
+        "objective": 0.889284,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.05,
+          "placement": 0.8
+        }
+      },
+      {
+        "objective": 0.893084,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.1,
+          "placement": 0.75
+        }
+      },
+      {
+        "objective": 0.8948,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.15,
+          "placement": 0.7
+        }
+      },
+      {
+        "objective": 0.895914,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.2,
+          "placement": 0.65
+        }
+      },
+      {
+        "objective": 0.896704,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.25,
+          "placement": 0.6
+        }
+      },
+      {
+        "objective": 0.897103,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.3,
+          "placement": 0.55
+        }
+      },
+      {
+        "objective": 0.897334,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.35,
+          "placement": 0.5
+        }
+      },
+      {
+        "objective": 0.897368,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.4,
+          "placement": 0.45
+        }
+      },
+      {
+        "objective": 0.897141,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.45,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.896527,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.5,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.895582,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.55,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.894167,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.6,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.892295,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.65,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.889832,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.7,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.887129,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.75,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.883684,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.8,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.879922,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.15,
+          "outline": 0.85,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.881793,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.0,
+          "placement": 0.8
+        }
+      },
+      {
+        "objective": 0.891784,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.05,
+          "placement": 0.75
+        }
+      },
+      {
+        "objective": 0.896131,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.1,
+          "placement": 0.7
+        }
+      },
+      {
+        "objective": 0.898198,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.15,
+          "placement": 0.65
+        }
+      },
+      {
+        "objective": 0.899428,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.2,
+          "placement": 0.6
+        }
+      },
+      {
+        "objective": 0.900339,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.25,
+          "placement": 0.55
+        }
+      },
+      {
+        "objective": 0.900942,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.3,
+          "placement": 0.5
+        }
+      },
+      {
+        "objective": 0.901316,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.35,
+          "placement": 0.45
+        }
+      },
+      {
+        "objective": 0.901327,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.4,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.901156,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.45,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.90073,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.5,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.900054,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.55,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.899094,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.6,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.897836,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.65,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.89611,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.7,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.894032,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.75,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.89151,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.2,
+          "outline": 0.8,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.884782,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.0,
+          "placement": 0.75
+        }
+      },
+      {
+        "objective": 0.893387,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.05,
+          "placement": 0.7
+        }
+      },
+      {
+        "objective": 0.897885,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.1,
+          "placement": 0.65
+        }
+      },
+      {
+        "objective": 0.900182,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.15,
+          "placement": 0.6
+        }
+      },
+      {
+        "objective": 0.901494,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.2,
+          "placement": 0.55
+        }
+      },
+      {
+        "objective": 0.902405,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.25,
+          "placement": 0.5
+        }
+      },
+      {
+        "objective": 0.902967,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.3,
+          "placement": 0.45
+        }
+      },
+      {
+        "objective": 0.903354,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.35,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.903447,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.4,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.903369,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.45,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.903053,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.5,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.902574,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.55,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.901779,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.6,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.900807,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.65,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.899652,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.7,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.898085,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.25,
+          "outline": 0.75,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.886803,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.0,
+          "placement": 0.7
+        }
+      },
+      {
+        "objective": 0.89442,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.05,
+          "placement": 0.65
+        }
+      },
+      {
+        "objective": 0.89875,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.1,
+          "placement": 0.6
+        }
+      },
+      {
+        "objective": 0.901205,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.15,
+          "placement": 0.55
+        }
+      },
+      {
+        "objective": 0.902636,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.2,
+          "placement": 0.5
+        }
+      },
+      {
+        "objective": 0.903475,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.25,
+          "placement": 0.45
+        }
+      },
+      {
+        "objective": 0.904035,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.3,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.904393,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.35,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.904549,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.4,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.904511,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.45,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.904324,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.5,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.903932,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.55,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.903359,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.6,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.902598,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.65,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.901613,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.3,
+          "outline": 0.7,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.88818,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.0,
+          "placement": 0.65
+        }
+      },
+      {
+        "objective": 0.894955,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.05,
+          "placement": 0.6
+        }
+      },
+      {
+        "objective": 0.899055,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.1,
+          "placement": 0.55
+        }
+      },
+      {
+        "objective": 0.901558,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.15,
+          "placement": 0.5
+        }
+      },
+      {
+        "objective": 0.903029,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.2,
+          "placement": 0.45
+        }
+      },
+      {
+        "objective": 0.90399,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.25,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.904529,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.3,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.904841,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.35,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.905029,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.4,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.905059,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.45,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.904918,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.5,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.904657,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.55,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.904256,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.6,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.903664,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.35,
+          "outline": 0.65,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.889157,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.0,
+          "placement": 0.6
+        }
+      },
+      {
+        "objective": 0.895202,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.05,
+          "placement": 0.55
+        }
+      },
+      {
+        "objective": 0.898982,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.1,
+          "placement": 0.5
+        }
+      },
+      {
+        "objective": 0.901534,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.15,
+          "placement": 0.45
+        }
+      },
+      {
+        "objective": 0.903122,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.2,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.904104,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.25,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.904693,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.3,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.905037,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.35,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.905235,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.4,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.9053,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.45,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.90523,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.5,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.905041,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.55,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.904728,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.4,
+          "outline": 0.6,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.889802,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.0,
+          "placement": 0.55
+        }
+      },
+      {
+        "objective": 0.895312,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.05,
+          "placement": 0.5
+        }
+      },
+      {
+        "objective": 0.89883,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.1,
+          "placement": 0.45
+        }
+      },
+      {
+        "objective": 0.901379,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.15,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.902989,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.2,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.904017,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.25,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.904676,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.3,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.905042,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.35,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.905245,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.4,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.905334,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.45,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.905309,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.5,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.905179,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.45,
+          "outline": 0.55,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.890285,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.5,
+          "outline": 0.0,
+          "placement": 0.5
+        }
+      },
+      {
+        "objective": 0.895308,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.5,
+          "outline": 0.05,
+          "placement": 0.45
+        }
+      },
+      {
+        "objective": 0.898607,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.5,
+          "outline": 0.1,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.901073,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.5,
+          "outline": 0.15,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.902707,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.5,
+          "outline": 0.2,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.903773,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.5,
+          "outline": 0.25,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.904489,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.5,
+          "outline": 0.3,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.904954,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.5,
+          "outline": 0.35,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.905207,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.5,
+          "outline": 0.4,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.90529,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.5,
+          "outline": 0.45,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.905321,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.5,
+          "outline": 0.5,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.890578,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.55,
+          "outline": 0.0,
+          "placement": 0.45
+        }
+      },
+      {
+        "objective": 0.895156,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.55,
+          "outline": 0.05,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.89829,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.55,
+          "outline": 0.1,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.900699,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.55,
+          "outline": 0.15,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.902332,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.55,
+          "outline": 0.2,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.903457,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.55,
+          "outline": 0.25,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.90423,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.55,
+          "outline": 0.3,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.904749,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.55,
+          "outline": 0.35,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.905054,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.55,
+          "outline": 0.4,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.905188,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.55,
+          "outline": 0.45,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.890756,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.6,
+          "outline": 0.0,
+          "placement": 0.4
+        }
+      },
+      {
+        "objective": 0.89498,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.6,
+          "outline": 0.05,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.897994,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.6,
+          "outline": 0.1,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.900241,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.6,
+          "outline": 0.15,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.90194,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.6,
+          "outline": 0.2,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.903137,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.6,
+          "outline": 0.25,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.90392,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.6,
+          "outline": 0.3,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.90449,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.6,
+          "outline": 0.35,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.904881,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.6,
+          "outline": 0.4,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.890881,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.65,
+          "outline": 0.0,
+          "placement": 0.35
+        }
+      },
+      {
+        "objective": 0.894779,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.65,
+          "outline": 0.05,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.897668,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.65,
+          "outline": 0.1,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.89982,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.65,
+          "outline": 0.15,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.901564,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.65,
+          "outline": 0.2,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.902734,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.65,
+          "outline": 0.25,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.903604,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.65,
+          "outline": 0.3,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.904216,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.65,
+          "outline": 0.35,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.890958,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.7,
+          "outline": 0.0,
+          "placement": 0.3
+        }
+      },
+      {
+        "objective": 0.894596,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.7,
+          "outline": 0.05,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.897405,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.7,
+          "outline": 0.1,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.899428,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.7,
+          "outline": 0.15,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.901138,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.7,
+          "outline": 0.2,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.902378,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.7,
+          "outline": 0.25,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.903285,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.7,
+          "outline": 0.3,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.891006,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.75,
+          "outline": 0.0,
+          "placement": 0.25
+        }
+      },
+      {
+        "objective": 0.894426,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.75,
+          "outline": 0.05,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.897099,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.75,
+          "outline": 0.1,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.899069,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.75,
+          "outline": 0.15,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.900763,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.75,
+          "outline": 0.2,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.901994,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.75,
+          "outline": 0.25,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.891047,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.8,
+          "outline": 0.0,
+          "placement": 0.2
+        }
+      },
+      {
+        "objective": 0.89427,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.8,
+          "outline": 0.05,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.896806,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.8,
+          "outline": 0.1,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.898712,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.8,
+          "outline": 0.15,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.900346,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.8,
+          "outline": 0.2,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.891066,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.85,
+          "outline": 0.0,
+          "placement": 0.15
+        }
+      },
+      {
+        "objective": 0.894111,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.85,
+          "outline": 0.05,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.896548,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.85,
+          "outline": 0.1,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.898415,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.85,
+          "outline": 0.15,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.891069,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.9,
+          "outline": 0.0,
+          "placement": 0.1
+        }
+      },
+      {
+        "objective": 0.89397,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.9,
+          "outline": 0.05,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.896324,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.9,
+          "outline": 0.1,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.891073,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.95,
+          "outline": 0.0,
+          "placement": 0.05
+        }
+      },
+      {
+        "objective": 0.893841,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 0.95,
+          "outline": 0.05,
+          "placement": 0.0
+        }
+      },
+      {
+        "objective": 0.891069,
+        "readable_trials": {
+          "source1": 300,
+          "source2": 299
+        },
+        "weights": {
+          "element": 1.0,
+          "outline": 0.0,
+          "placement": 0.0
+        }
+      }
+    ]
+  },
+  "date": "",
+  "dev_only": false,
+  "endpoint": false,
+  "fit_config_hash": "5098880a66adac7708cec52963257bfa438f36221c7228daa3debd6a3658d8b6",
+  "fit_pair_count": 300,
+  "freeze_blocked": false,
+  "generator_config_hash": "36469be1161497a9fcdf10a3152d7ef654869bc1dcd580dd6580143cb4808607",
+  "harness": "fit",
+  "holdout_objective": 0.899306,
+  "holdout_pair_count": 150,
+  "index_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "notes": "",
+  "objective_basis": "mixed",
+  "placement_alive": true,
+  "placement_signal": 0.939743,
+  "placement_signal_line": 0.65,
+  "preparation_version_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "reviewer": "",
+  "scoring_config_hash": "a50b853076c53c482bfb85511076a3d209ed81345e093a3e60ea86bfbd53c915",
+  "synthetic_count": 300,
+  "synthetic_refused": {
+    "fit": 1,
+    "holdout": 0
+  },
+  "synthetic_seed": 20260810,
+  "tag": "prod-wit-cc1",
+  "union_index_id": "df80135195bc36b7bb5cc9092d7cb23e38179d6e48469da49e6c15b9726088d2",
+  "v1_pair_count": 200,
+  "verdict": "pending",
+  "winner": {
+    "objective": 0.905334,
+    "readable_trials": {
+      "source1": 300,
+      "source2": 299
+    },
+    "weights": {
+      "element": 0.45,
+      "outline": 0.45,
+      "placement": 0.1
+    }
+  }
+}

@@ -1,18 +1,21 @@
 """The V5 harness: is commonness correction working? (spec P4 §11).
 
-Two instruments. The concentration count: across the background set,
+Three instruments. The concentration count: across the background set,
 how frequently each pool image lands in a fused top ten — a heavy tail
 means the correction is too weak (architecture section 23). The
 slope: across seeded no-information trials, the rank correlation
 between the target's commonness and its trial score, for each channel
 — the standing Phase 3 measurement (+0.4722 outline, +0.2053
 element), reported here before and after the source B background so
-the D11 criterion has its numbers.
+the D11 criterion has its numbers. The image rank deviation: across the
+null set, the deviation of the mean candidate score of each pool image,
+for a sketch alone and for a sketch with its description, against the
+line of spec CC1 ruling O2.
 """
 
 import argparse
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -21,7 +24,8 @@ from core.canonical import JsonValue
 from core.fusion import active_channels, fuse
 from core.intake import validate_submission
 from core.normalize import commonness_correct, standardize
-from core.types import ROUTING_TABLE, ChannelName, PoolScores
+from core.types import (ROUTING_TABLE, ChannelName, PoolScores,
+                        ScoringContext)
 from pipeline.commonness import (commonness_config_hash,
                                  ensure_commonness_tables)
 from pipeline.config import (ConfigError, ScoringConfig, element_config,
@@ -29,9 +33,11 @@ from pipeline.config import (ConfigError, ScoringConfig, element_config,
                              outline_config, placement_config,
                              scoring_config_hash)
 from pipeline.context import build_scoring_context, load_pool_index
-from pipeline.score import channel_scores, encode_submission, score_trial
+from pipeline.score import (Encoders, channel_scores, encode_submission,
+                            fused_pool_scores, score_trial)
 from pool.artifacts import write_json_pretty
-from validation import harness
+from providers.protocols import SketchPair
+from validation import harness, image_rank
 from validation.fitconfig import FitConfig, fit_config_hash, load_fit_config
 from validation.v2 import target_for_trial
 from validation.v3 import fit_harness_hash
@@ -39,6 +45,10 @@ from validation.v3 import fit_harness_hash
 # The concentration tail line: images above this multiple of the
 # equal-share expectation are counted (D9).
 _TAIL_MULTIPLE = 3.0
+
+# The two submission modes of the image rank deviation (spec CC1
+# section 3): the sketch alone, and the sketch with its description.
+_NULL_MODES = ("sketch", "mixed")
 
 
 def spearman(first: list[float], second: list[float]) -> float:
@@ -66,6 +76,46 @@ def spearman(first: list[float], second: list[float]) -> float:
     if scale == 0.0:
         raise ValueError("a constant sequence has no rank correlation")
     return float((a * b).sum() / scale)
+
+
+def image_rank_deviation(pairs: Sequence[SketchPair],
+                         context: ScoringContext,
+                         encoders: Encoders) -> dict[str, JsonValue]:
+    """The image rank deviation of the null set (spec CC1 section 3).
+
+    pairs are the dataset pairs of the V2 split, which no table reads.
+    Each pair gives two submissions: the sketch alone, and the sketch
+    with its description. For each mode the answer holds the standard
+    deviation across the pool of the mean candidate score of each image,
+    the value of chance, and the line of ruling O2. The record holds
+    the measured values, and within_line is the test of the line.
+    """
+    decoys = image_rank.decoy_rows(context.index.group_ids)    # (N, N)
+    count = len(context.index.image_ids)
+    gates, render = context.gates, context.render
+    deviations: dict[str, JsonValue] = {}
+    for mode in _NULL_MODES:
+        keys = [pair.pair_key for pair in pairs]
+        harness.check_selected_pairs({pair.pair_key: pair for pair in pairs},
+                                     keys, gates, render.canvas_px, mode)
+        records = [harness.submission_record(pair, mode) for pair in pairs]
+        harness.prewarm_records(records, gates, render, encoders)
+        totals = np.zeros(count, dtype=np.float64)                # (N,)
+        for record in records:
+            fused = fused_pool_scores(record, context, encoders)  # (N,)
+            totals += image_rank.candidate_scores(fused, decoys)
+        deviations[mode] = harness.quantized(
+            image_rank.rank_deviation(totals / len(records)))
+    within = all(float(value) <= image_rank.DEVIATION_LINE
+                 for value in deviations.values())
+    return {
+        "image_rank_trial_count": len(pairs),
+        "image_rank_deviation": deviations,
+        "image_rank_chance": harness.quantized(
+            image_rank.chance_deviation(decoys, len(pairs))),
+        "image_rank_line": image_rank.DEVIATION_LINE,
+        "image_rank_within_line": within,
+    }
 
 
 def run_v5(config: ScoringConfig, fit_config: FitConfig, *,
@@ -114,7 +164,9 @@ def run_v5(config: ScoringConfig, fit_config: FitConfig, *,
         gates=gates, render=loaded.render,
         outline=outline_config(config), element=element_config(config),
         placement=placement,
-        encoders=encoders, submission_mode=config.validation.submission_mode,
+        encoders=encoders,
+        rule=config.commonness.correction_rule,
+        submission_mode=config.validation.submission_mode,
         clock=clock)
 
     context = build_scoring_context(
@@ -127,7 +179,7 @@ def run_v5(config: ScoringConfig, fit_config: FitConfig, *,
     # A constant table has no rank correlation. The stop comes
     # before the trial loops, not after their cost is spent.
     for name in sorted(context.commonness):
-        stored = context.commonness[name]
+        stored = context.commonness[name].commonness
         if float(stored.max()) == float(stored.min()):
             raise ValueError(
                 f"the {name} commonness table is constant — the slope "
@@ -200,13 +252,16 @@ def run_v5(config: ScoringConfig, fit_config: FitConfig, *,
         scores.append(trial.p)
         targets.append(position_of[target])
 
+    deviation = image_rank_deviation(
+        [pairs[key] for key in trial_keys], context, encoders)
+
     slopes: dict[str, JsonValue] = {}
     for name, table in sorted(tables.tables.items()):
         # The D11 criterion reads the weighted channels — a stored
         # table for an unweighted channel is not part of the method.
         if name not in weights:
             continue
-        values = [float(table[position]) for position in targets]
+        values = [float(table.commonness[position]) for position in targets]
         slopes[name] = harness.quantized(spearman(values, scores))
 
     aggregates: dict[str, JsonValue] = {
@@ -220,6 +275,7 @@ def run_v5(config: ScoringConfig, fit_config: FitConfig, *,
         "commonness_slopes": slopes,
         "phase3_reference_slopes": {"outline": 0.4722, "element": 0.2053},
         "commonness_contributors": dict(tables.contributors),
+        **deviation,
     }
     directory = harness.validation_dir(data_root, "v5",
                                        loaded.index.index_id, harness_hash)
@@ -279,6 +335,10 @@ def main(argv: list[str] | None = None) -> int:
               f"{content['images_above_tail_line']}")
         print(f"slopes={content['commonness_slopes']} "
               f"(phase 3: {content['phase3_reference_slopes']})")
+        print(f"image rank deviation={content['image_rank_deviation']} "
+              f"chance={content['image_rank_chance']} "
+              f"line={content['image_rank_line']} "
+              f"within_line={content['image_rank_within_line']}")
         print(f"record={content['record_path']}")
     return 0
 

@@ -40,6 +40,7 @@ SCANNED = (
     "validation/generalize.py",
     "validation/generator.py",
     "validation/harness.py",
+    "validation/image_rank.py",
     "validation/splits.py",
     "validation/v1.py",
     "validation/v2.py",

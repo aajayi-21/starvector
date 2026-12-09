@@ -526,7 +526,9 @@ def close_day(service_config: ServiceConfig, *, date: str | None = None,
 
 def reveal_day(service_config: ServiceConfig, *,
                date: str | None = None,
-               clock: Callable[[], str] | None = None) -> store.DayRecord:
+               clock: Callable[[], str] | None = None,
+               providers: Mapping[str, object] | None = None,
+               ) -> store.DayRecord:
     """Reveal one closed day: the status move that opens the report.
 
     The status moves first and the rollup follows (the 2026-08-16
@@ -545,8 +547,31 @@ def reveal_day(service_config: ServiceConfig, *,
                                      timestamp_field="revealed_at",
                                      timestamp=clock())
     rollup.roll_up_day(service_config, record)
+    _roll_up_active(service_config, record, providers)
     _build_results_index(service_config)
     return record
+
+
+def _roll_up_active(service_config: ServiceConfig, record: store.DayRecord,
+                    providers: Mapping[str, object] | None) -> None:
+    """The rows and the boards of the active configuration for one day.
+
+    A day that opened before the server changed its scoring config keeps
+    the config of its open, thus its pinned rows are of that config. The
+    pages read the active configuration alone (spec CC1 O6), thus the
+    reveal writes the adjacent rows and the day ranks of the active
+    configuration too, and folds the day into its boards.
+    """
+    from service import rollup
+
+    active = scoring.config_scoring_hash(service_config.scoring_config,
+                                         providers)
+    if active == record.scoring_config_hash:
+        return
+    rescore_days(service_config, config_path=service_config.scoring_config,
+                 from_date=record.day, to_date=record.day,
+                 providers=providers)
+    rollup.roll_up_day(service_config, record, scoring_hash=active)
 
 
 def _build_results_index(service_config: ServiceConfig) -> None:
@@ -896,6 +921,23 @@ def main(argv: list[str] | None = None) -> int:
             print("rescore "
                   + "  ".join(f"{name}={value}"
                               for name, value in sorted(counts.items())))
+            # The instant sends get the rows of the same configuration
+            # (spec CC1 O6). A rescore of some days alone does not read
+            # them.
+            if arguments.from_date is None and arguments.to_date is None:
+                from service import settle
+
+                wired = scoring.wire_for_close(
+                    load_scoring_config(Path(arguments.config)),
+                    arguments.config, Path(service_config.data_root))
+                instant_counts = settle.rescore_instant(
+                    Path(service_config.store_root),
+                    Path(service_config.data_root), wired)
+                print("rescore instant "
+                      + "  ".join(f"{name}={value}" for name, value
+                                  in sorted(instant_counts.items())))
+                print("boards: python -m service.rollup assemble "
+                      f"--scoring-config-hash {wired.scoring_hash}")
         elif arguments.command == "quarantine":
             quarantine = quarantine_send(service_config, date=arguments.date,
                                          player=arguments.player,

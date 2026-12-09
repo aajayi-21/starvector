@@ -16,6 +16,13 @@ written one time. The index and the encoders come as arguments, thus
 the V1 harness reuses the task with its union index (D7). The
 background comes as a thunk: a warm run reads the artifacts and does
 not touch the dataset or the network (U1).
+
+The correction rule of spec CC1 selects what a table holds. With
+"twice-raw-v1" a channel has one table, the mean raw score. With
+"image-mean-spread-v1" a channel has two tables, the mean and the
+standard deviation of the standardized score: the commonness score and
+the commonness spread. With "image-mean-v1" a channel has one table,
+the mean of the standardized score. The rule is part of the key.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -27,7 +34,9 @@ import numpy as np
 from core.canonical import JsonValue, canonical_json, sha256_hex
 from core.fusion import active_channels
 from core.intake import validate_submission
-from core.types import (ROUTING_TABLE, ChannelName, ElementConfig, IntakeGates,
+from core.normalize import spread_tables, standardize
+from core.types import (ROUTING_TABLE, ChannelName, CommonnessTable,
+                        CorrectionRule, ElementConfig, IntakeGates,
                         OutlineConfig, PlacementConfig, PoolIndex, PoolScores,
                         RenderParams)
 from pipeline.config import ScoringConfig, config_to_json_value
@@ -51,7 +60,7 @@ class CommonnessResult(NamedTuple):
     submissions its mean ranges across (D13).
     """
 
-    tables: Mapping[ChannelName, PoolScores]
+    tables: Mapping[ChannelName, CommonnessTable]
     contributors: Mapping[ChannelName, int]
     posts: int
     cache_hits: int
@@ -61,13 +70,18 @@ class CommonnessResult(NamedTuple):
 class BuiltTables(NamedTuple):
     """One cold build: the tables and their contributor counts."""
 
-    tables: dict[ChannelName, PoolScores]
+    tables: dict[ChannelName, CommonnessTable]
     contributors: dict[ChannelName, int]
 
 
 def table_file(channel: ChannelName) -> str:
     """The artifact file name of one channel's table (D11)."""
     return f"{channel}.npy"
+
+
+def spread_file(channel: ChannelName) -> str:
+    """The artifact file name of one channel's commonness spread (CC1)."""
+    return f"{channel}.spread.npy"
 
 
 def commonness_config_hash(config: ScoringConfig, render: RenderParams,
@@ -113,6 +127,11 @@ def commonness_config_hash(config: ScoringConfig, render: RenderParams,
             "count": synthetic.count,
             "seed": synthetic.seed,
         }),
+        # The rule of spec CC1 enters alone when it is not the rule of
+        # before CC1: each table key of before CC1 stays byte-stable,
+        # and a different rule gets different tables (I4).
+        **({"correction_rule": config.commonness.correction_rule}
+           if config.commonness.correction_rule != "twice-raw-v1" else {}),
     }
     return sha256_hex(canonical_json(document))
 
@@ -127,14 +146,19 @@ def build_commonness_tables(
     index: PoolIndex, background: Sequence[tuple[str, JsonValue]], *,
     gates: IntakeGates, render: RenderParams, outline: OutlineConfig,
     element: ElementConfig, placement: PlacementConfig,
-    encoders: Encoders,
+    encoders: Encoders, rule: CorrectionRule,
 ) -> BuiltTables:
-    """The mean raw channel score across the activating background.
+    """The commonness tables of each channel the background activates.
 
-    commonness[channel][x] = mean across the background submissions
-    that activate the channel of the raw channel score for image x
-    (architecture section 13.2, P4 decision D13) — before correction
-    and before standardizing. Each table has shape (N,), float32.
+    With rule "twice-raw-v1": commonness[channel][x] = mean across the
+    background submissions that activate the channel of the raw channel
+    score for image x (architecture section 13.2, P4 decision D13) —
+    before correction and before standardizing. With rule
+    "image-mean-spread-v1": each raw score vector of a background
+    submission is standardized across the pool, and the tables hold the
+    mean and the population standard deviation of each image across
+    those vectors (spec CC1 section 4). With rule "image-mean-v1" the
+    tables hold that mean alone. Each table has shape (N,), float32.
 
     A mixed background activates different channels with different
     subsets — the dataset half holds no RELATION atoms and the
@@ -163,6 +187,9 @@ def build_commonness_tables(
         raise ValueError("background records must be ascending by pair_key")
     count = len(index.image_ids)
     totals: dict[ChannelName, np.ndarray] = {}
+    # The standardized vectors of each channel, for the spread rule. The
+    # memory is B x N float64 for each channel: 1,000 x 1,393 is 11 MB.
+    standardized: dict[ChannelName, list[np.ndarray]] = {}
     contributors: dict[ChannelName, int] = {}
 
     for start in range(0, len(background), _SUBMISSION_BATCH):
@@ -174,14 +201,42 @@ def build_commonness_tables(
             for name in sorted(active_channels(row, ROUTING_TABLE)):
                 scores = channel_scores(name, row, index, outline, element,
                                         placement)
-                if name not in totals:
+                if name not in contributors:
                     totals[name] = np.zeros(count, dtype=np.float64)
+                    standardized[name] = []
                     contributors[name] = 0
-                totals[name] += scores.astype(np.float64)
+                match rule:
+                    case "twice-raw-v1":
+                        totals[name] += scores.astype(np.float64)
+                    case "image-mean-spread-v1" | "image-mean-v1":
+                        # The same float32 standardize that the
+                        # correction applies to a submission.
+                        standardized[name].append(
+                            standardize(scores).astype(np.float64))
                 contributors[name] += 1
 
-    tables = {name: (total / contributors[name]).astype(np.float32)
-              for name, total in totals.items()}
+    tables: dict[ChannelName, CommonnessTable] = {}
+    for name in sorted(contributors):
+        match rule:
+            case "twice-raw-v1":
+                tables[name] = CommonnessTable(
+                    rule=rule,
+                    commonness=(totals[name]
+                                / contributors[name]).astype(np.float32),
+                    spread=None)
+            case "image-mean-spread-v1":
+                rows = np.stack(standardized[name])           # (B_c, N)
+                commonness, spread = spread_tables(rows)
+                tables[name] = CommonnessTable(
+                    rule=rule, commonness=commonness, spread=spread)
+            case "image-mean-v1":
+                rows = np.stack(standardized[name])           # (B_c, N)
+                tables[name] = CommonnessTable(
+                    rule=rule,
+                    commonness=rows.mean(axis=0).astype(np.float32),
+                    spread=None)
+            case _:
+                raise ValueError(f"unknown correction rule: {rule!r}")
     return BuiltTables(tables=tables, contributors=contributors)
 
 
@@ -190,21 +245,41 @@ def _provider_counter(encoders: Encoders, name: str) -> int:
     return sum(int(getattr(slot, name, 0)) for slot in encoders)
 
 
+def _read_array(path: Path, count: int) -> PoolScores:
+    """One stored table, checked for shape, dtype, and finite values."""
+    table = np.load(path)
+    if table.shape != (count,) or table.dtype != np.float32:
+        raise ManifestError(
+            f"{path}: expected float32 ({count},), got "
+            f"{table.dtype} {table.shape}")
+    if not np.isfinite(table).all():
+        raise ManifestError(
+            f"{path}: the stored table holds a non-finite value")
+    return table
+
+
 def _read_tables(directory: Path, channels: Sequence[ChannelName],
-                 count: int) -> dict[ChannelName, PoolScores]:
+                 count: int,
+                 rule: CorrectionRule) -> dict[ChannelName, CommonnessTable]:
     """Read back the stored tables named by the meta file."""
-    tables: dict[ChannelName, PoolScores] = {}
+    tables: dict[ChannelName, CommonnessTable] = {}
     for name in channels:
-        path = directory / table_file(name)
-        table = np.load(path)
-        if table.shape != (count,) or table.dtype != np.float32:
-            raise ManifestError(
-                f"{path}: expected float32 ({count},), got "
-                f"{table.dtype} {table.shape}")
-        if not np.isfinite(table).all():
-            raise ManifestError(
-                f"{path}: the stored table holds a non-finite value")
-        tables[name] = table
+        commonness = _read_array(directory / table_file(name), count)
+        match rule:
+            case "twice-raw-v1" | "image-mean-v1":
+                tables[name] = CommonnessTable(
+                    rule=rule, commonness=commonness, spread=None)
+            case "image-mean-spread-v1":
+                spread_path = directory / spread_file(name)
+                spread = _read_array(spread_path, count)
+                if not (spread > 0.0).all():
+                    raise ManifestError(
+                        f"{spread_path}: the stored commonness spread "
+                        "holds a value that is not above zero")
+                tables[name] = CommonnessTable(
+                    rule=rule, commonness=commonness, spread=spread)
+            case _:
+                raise ValueError(f"unknown correction rule: {rule!r}")
     return tables
 
 
@@ -213,7 +288,7 @@ def ensure_commonness_tables(
     background: Callable[[], Sequence[tuple[str, JsonValue]]],
     gates: IntakeGates, render: RenderParams, outline: OutlineConfig,
     element: ElementConfig, placement: PlacementConfig,
-    encoders: Encoders,
+    encoders: Encoders, rule: CorrectionRule,
     submission_mode: str, clock: Callable[[], str],
     required_channels: Sequence[ChannelName] = (),
 ) -> CommonnessResult:
@@ -226,6 +301,9 @@ def ensure_commonness_tables(
     U1 totals and is out of the byte-determinism scope (spec section
     17).
 
+    rule is the correction rule of the config (spec CC1). It is part of
+    commonness_hash, and the read-back checks the rule of the meta file.
+
     required_channels names the channels the caller's trials activate:
     a required channel with no table stops the run here, and not after
     a trial spends a post on a path that raises (D13).
@@ -234,7 +312,7 @@ def ensure_commonness_tables(
     meta_path = directory / _META_FILE
     count = len(index.image_ids)
 
-    def checked_required(built: Mapping[ChannelName, PoolScores]) -> None:
+    def checked_required(built: Mapping[ChannelName, object]) -> None:
         missing = sorted(set(required_channels) - set(built))
         if missing:
             raise ValueError(
@@ -267,7 +345,13 @@ def ensure_commonness_tables(
         if not isinstance(stored_contributors, dict):
             raise ManifestError(
                 f"{meta_path}: the contributors field is not an object")
-        tables = _read_tables(directory, stored, count)
+        # A meta file of before CC1 names no rule: its tables are the
+        # tables of the default rule.
+        if meta_read.get("correction_rule", "twice-raw-v1") != rule:
+            raise ManifestError(
+                f"{meta_path}: the correction rule does not agree with the "
+                "requested table — a truncated-key collision")
+        tables = _read_tables(directory, stored, count, rule)
         checked_required(tables)
         return CommonnessResult(
             tables=tables,
@@ -280,7 +364,7 @@ def ensure_commonness_tables(
     records = background()
     built = build_commonness_tables(
         index, records, gates=gates, render=render, outline=outline,
-        element=element, placement=placement, encoders=encoders)
+        element=element, placement=placement, encoders=encoders, rule=rule)
     tables = built.tables
     if not tables:
         raise ValueError(
@@ -288,7 +372,9 @@ def ensure_commonness_tables(
             "correct with")
     checked_required(tables)
     for name, table in tables.items():
-        if not np.isfinite(table).all():
+        if not np.isfinite(table.commonness).all() or (
+                table.spread is not None
+                and not np.isfinite(table.spread).all()):
             raise ValueError(
                 f"the built {name} commonness table holds a non-finite "
                 "value — the encoder gave a bad vector")
@@ -297,10 +383,17 @@ def ensure_commonness_tables(
 
     names = sorted(tables)
     for name in names:
-        save_npy_atomic(directory / table_file(name), tables[name])
+        save_npy_atomic(directory / table_file(name),
+                        tables[name].commonness)
+        spread = tables[name].spread
+        if spread is not None:
+            save_npy_atomic(directory / spread_file(name), spread)
     meta: dict[str, JsonValue] = {
         "index_id": index.index_id,
         "commonness_config_hash": commonness_hash,
+        # The meta file of a table of the default rule names no rule, as
+        # each table of before CC1 does.
+        **({"correction_rule": rule} if rule != "twice-raw-v1" else {}),
         "submission_mode": submission_mode,
         "background_count": len(records),
         "pool_image_count": count,

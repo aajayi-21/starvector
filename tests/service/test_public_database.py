@@ -19,8 +19,9 @@ import pytest
 from svc_fixture import (FIXED_CLOCK, QuickDigester, build_service_fixture,
                          mixed_wire_record)
 
-from service import players, public, signin, store
-from service.day import close_day, day_commitment, open_day, reveal_day
+from service import players, public, scoring, signin, store
+from service.day import (close_day, day_commitment, open_day, rescore_days,
+                         reveal_day)
 
 DAY_ONE, DAY_TWO, DAY_OPEN, DAY_DEV = ("2026-12-01", "2026-12-02",
                                        "2026-12-03", "2026-11-20")
@@ -112,7 +113,8 @@ def _build(world, name: str = "out") -> Path:
     out = world["base"] / name
     public.build(world["root"], world["data"], out,
                  snapshot_date="2026-12-04", built_at=NOW.isoformat(),
-                 version="test")
+                 version="test",
+                 scoring_config=world["config"].scoring_config)
     return out
 
 
@@ -299,17 +301,20 @@ def test_a_player_with_no_identifier_record_stops_the_build(
     store.identifier_path(root, GONE).unlink()
     with pytest.raises(public.PublicBuildError, match="identifiers"):
         public.build(root, world["data"], tmp_path / "out",
-                     snapshot_date="2026-12-04", built_at=NOW.isoformat())
+                     snapshot_date="2026-12-04", built_at=NOW.isoformat(),
+                     scoring_config=world["config"].scoring_config)
     assert not list((tmp_path / "out").glob("*.sqlite"))
     assert public.write_identifiers(root, NOW) == [GONE]
     assert public.write_identifiers(root, NOW) == []
     public.build(root, world["data"], tmp_path / "out",
-                 snapshot_date="2026-12-04", built_at=NOW.isoformat())
+                 snapshot_date="2026-12-04", built_at=NOW.isoformat(),
+                 scoring_config=world["config"].scoring_config)
     # A player that is put back shows by the username again.
     store.set_player_status(root, GONE, expect_status="revoked",
                             new_status="active")
     public.build(root, world["data"], tmp_path / "back",
-                 snapshot_date="2026-12-04", built_at=NOW.isoformat())
+                 snapshot_date="2026-12-04", built_at=NOW.isoformat(),
+                 scoring_config=world["config"].scoring_config)
     with _open(tmp_path / "back") as db:
         assert db.execute("SELECT named FROM players WHERE player = ?",
                           (GONE,)).fetchone()[0] == 1
@@ -326,7 +331,8 @@ def test_a_changed_target_stops_the_build(world, tmp_path) -> None:
     path.write_text(json.dumps(raw))
     with pytest.raises(public.PublicBuildError, match="commitment"):
         public.build(root, world["data"], tmp_path / "out",
-                     snapshot_date="2026-12-04", built_at=NOW.isoformat())
+                     snapshot_date="2026-12-04", built_at=NOW.isoformat(),
+                     scoring_config=world["config"].scoring_config)
 
 
 def test_a_target_with_no_source_page_stops_the_build(world,
@@ -337,19 +343,90 @@ def test_a_target_with_no_source_page_stops_the_build(world,
     shutil.copytree(world["data"] / "day-scores", data / "day-scores")
     with pytest.raises(public.PublicBuildError, match="source page"):
         public.build(world["root"], data, tmp_path / "out",
-                     snapshot_date="2026-12-04", built_at=NOW.isoformat())
+                     snapshot_date="2026-12-04", built_at=NOW.isoformat(),
+                     scoring_config=world["config"].scoring_config)
 
 
 def test_the_days_hold_their_day_rank(world) -> None:
+    """Spec CC1 section 6: the day rank comes from the day-score file
+    of the active configuration."""
     from service import day_scores
 
+    active = scoring.config_scoring_hash(
+        Path(world["config"].scoring_config))
     out = _build(world, "day-ranks")
     with _open(out) as db:
         rows = db.execute("SELECT day, day_rank FROM days").fetchall()
     for day, rank in rows:
-        record = store.read_day_record(world["root"], day)
-        assert rank == day_scores.read_day_rank(
-            world["data"], day, record.scoring_config_hash)
+        assert rank == day_scores.read_day_rank(world["data"], day, active)
+
+
+def _moved_world(world, tmp_path):
+    """A copy of the world with a second scoring config: a weights
+    change, thus a new scoring hash. Returns the config of the server for
+    the copy, and the path of the second config."""
+    root, data = tmp_path / "store", tmp_path / "data"
+    shutil.copytree(world["root"], root)
+    shutil.copytree(world["data"], data)
+    document = json.loads(Path(world["config"].scoring_config).read_text())
+    document["fusion"]["weights"] = {"outline": 2.0, "element": 1.0}
+    moved = tmp_path / "scoring-config-moved.json"
+    moved.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+    config = dataclasses.replace(world["config"], store_root=str(root),
+                                 data_root=str(data),
+                                 scoring_config=str(moved))
+    return config, str(moved)
+
+
+def test_the_snapshot_holds_the_rows_of_the_active_config(
+        world, tmp_path) -> None:
+    """Spec CC1 ruling O8: after a rescore at a new configuration, the
+    snapshot holds the adjacent rows and the day ranks of that
+    configuration. The meta table names it."""
+    config, moved = _moved_world(world, tmp_path)
+    rescore_days(config, config_path=moved, from_date=DAY_ONE)
+    active = scoring.config_scoring_hash(Path(moved))
+    record = store.read_day_record(Path(config.store_root), DAY_ONE)
+    assert active != record.scoring_config_hash
+    adjacent = store.trial_row_path(Path(config.store_root), DAY_ONE, "ade",
+                                    active[:8])
+    row = json.loads(adjacent.read_text())
+    row["p"] = 0.654321
+    adjacent.write_text(json.dumps(row))
+    out = tmp_path / "out"
+    public.build(Path(config.store_root), Path(config.data_root), out,
+                 snapshot_date="2026-12-04", built_at=NOW.isoformat(),
+                 scoring_config=moved)
+    assert public.check(out) == []
+    with _open(out) as db:
+        assert dict(db.execute("SELECT key, value FROM meta"))[
+            "scoring_config_hash"] == active
+        assert db.execute(
+            "SELECT p, scoring_config_hash FROM trials WHERE day = ? "
+            "AND player = ?", (DAY_ONE, "ade")).fetchone() == (0.654321,
+                                                                 active)
+        assert {hash_ for (hash_,) in db.execute(
+            "SELECT DISTINCT scoring_config_hash FROM trials")} == {active}
+        assert db.execute("SELECT path FROM configs WHERE "
+                          "scoring_config_hash = ?",
+                          (active,)).fetchone() == (moved,)
+        from service import day_scores
+        for day, rank in db.execute("SELECT day, day_rank FROM days"):
+            assert rank == day_scores.read_day_rank(
+                Path(config.data_root), day, active)
+
+
+def test_a_send_with_no_row_of_the_active_config_stops_the_build(
+        world, tmp_path) -> None:
+    """Spec CC1 ruling O8: the build does not mix configurations. A send
+    with no row of the active configuration stops it with the command
+    that writes the row."""
+    config, moved = _moved_world(world, tmp_path)
+    with pytest.raises(public.PublicBuildError, match="sv day rescore"):
+        public.build(Path(config.store_root), Path(config.data_root),
+                     tmp_path / "out", snapshot_date="2026-12-04",
+                     built_at=NOW.isoformat(), scoring_config=moved)
+    assert not list((tmp_path / "out").glob("*.sqlite"))
 
 
 def test_a_missing_day_score_file_stops_the_build(world, tmp_path) -> None:
@@ -359,7 +436,8 @@ def test_a_missing_day_score_file_stops_the_build(world, tmp_path) -> None:
     with pytest.raises(public.PublicBuildError,
                        match="service.day day-scores"):
         public.build(world["root"], data, tmp_path / "out",
-                     snapshot_date="2026-12-04", built_at=NOW.isoformat())
+                     snapshot_date="2026-12-04", built_at=NOW.isoformat(),
+                     scoring_config=world["config"].scoring_config)
 
 
 def test_the_check_finds_each_planted_fault(world, tmp_path) -> None:
@@ -487,7 +565,8 @@ def test_a_store_with_no_public_day_builds_an_empty_snapshot(
           {"ade": _wire(["a development response"])})
     out = tmp_path / "out"
     public.build(Path(config.store_root), Path(config.data_root), out,
-                 snapshot_date="2026-12-04", built_at=NOW.isoformat())
+                 snapshot_date="2026-12-04", built_at=NOW.isoformat(),
+                 scoring_config=config.scoring_config)
     with _open(out) as db:
         assert db.execute("SELECT COUNT(*) FROM days").fetchone()[0] == 0
         assert db.execute("SELECT COUNT(*) FROM submissions"
@@ -506,7 +585,8 @@ def test_a_quarantined_response_is_marked(world, tmp_path) -> None:
         decided_by="close", note=None, quarantined_at=NOW.isoformat()))
     out = tmp_path / "out"
     public.build(root, world["data"], out, snapshot_date="2026-12-04",
-                 built_at=NOW.isoformat(), version="test")
+                 built_at=NOW.isoformat(), version="test",
+                 scoring_config=world["config"].scoring_config)
     with _open(out) as db:
         marks = dict(db.execute(
             "SELECT player, quarantined FROM submissions WHERE day = ?",

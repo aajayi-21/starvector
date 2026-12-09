@@ -229,13 +229,18 @@ Hold these signature shapes stable; the stage specs fill in the details.
 ```python
 Channel  = Callable[[Submission, PoolIndex, ChannelConfig], PoolScores]  # length N, no target
 Encoder  = Callable[[Sequence[Payload]], Vectors]                       # batched, unit-norm
-Normalize = Callable[[PoolScores, PoolScores], PoolScores]              # raw, commonness -> corrected
+Normalize = Callable[[PoolScores, CommonnessTable], PoolScores]         # raw, commonness table -> corrected
 Fuse     = Callable[[Mapping[ChannelName, PoolScores], Weights], PoolScores]
 Rank     = Callable[[PoolScores, TargetId, DecoySet], TrialScore]       # the only place target enters
 ```
 
 If you are tempted to widen one of these signatures, that is a signal the logic belongs
 in a different layer.
+
+Note, 2026-12-08 (spec CC1, ruling O3): the commonness of one channel is one frozen
+record, `CommonnessTable`, with the name of the correction rule and its arrays. The rules
+`twice-raw-v1` and `image-mean-v1` read the mean alone, and the rule
+`image-mean-spread-v1` also reads the commonness spread. `Normalize` keeps two arguments.
 
 ### Stability tiers
 
@@ -245,6 +250,11 @@ in a different layer.
 | L2 encoders, L3 style bridge, L4 channels, L7 rerank | Freely | Isolated by the "one number per pool image" contract |
 | L5 normalization, L6 fusion | Rarely | Formula is fixed; only weights change |
 | L8 ranking, L9 aggregation | **Never** | Invalidates published scores |
+
+Note, 2026-12-08 (spec CC1, rulings O1 and O9): Layer 5 has three correction rules, and
+the field `correction_rule` of the scoring config names the rule. The production rule is
+`image-mean-v1`. Each rule is fixed. A new rule is a new scoring configuration with
+adjacent rows (spec SC1 rule 4), not an edit of a rule.
 
 Treat the atom type list (`DESCRIPTION`, `RELATION`, `WHOLE-DRAWING`) and the element
 schema as frozen. Changing either invalidates every stored atom and every rarity weight.

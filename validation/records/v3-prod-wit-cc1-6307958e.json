@@ -1,0 +1,79 @@
+{
+  "bootstrap_count": 2000,
+  "bootstrap_interval": 0.95,
+  "code_version": "dev",
+  "commonness_config_hash": "cf632e7ab824edd33077a225def180862dab178f86b57a53b40c08c09ac9ffc9",
+  "commonness_contributors": {
+    "element": 1000,
+    "outline": 739,
+    "placement": 239
+  },
+  "control_at_half": false,
+  "created_at": "2026-12-08T04:09:33.883084+00:00",
+  "date": "",
+  "dev_only": false,
+  "fit_config_hash": "5098880a66adac7708cec52963257bfa438f36221c7228daa3debd6a3658d8b6",
+  "fit_record": "validation/records/fit-prod-wit-43b3ca6a.json",
+  "fusion_weights": {
+    "element": 0.5,
+    "outline": 0.5
+  },
+  "fusion_weights_fitted": true,
+  "generator_config_hash": "36469be1161497a9fcdf10a3152d7ef654869bc1dcd580dd6580143cb4808607",
+  "harness": "v3",
+  "harness_config_hash": "6307958eacc3a40a945c8e940af02aa84742422f06cd14e5675e230fbe200f96",
+  "index_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "levels": [
+    {
+      "high": 1.0,
+      "level": 0,
+      "low": 0.999939,
+      "mean_p": 0.999978,
+      "trial_count": 200
+    },
+    {
+      "high": 0.999874,
+      "level": 1,
+      "low": 0.997396,
+      "mean_p": 0.998962,
+      "trial_count": 200
+    },
+    {
+      "high": 0.961099,
+      "level": 2,
+      "low": 0.919709,
+      "mean_p": 0.941843,
+      "trial_count": 200
+    },
+    {
+      "high": 0.778438,
+      "level": 3,
+      "low": 0.696663,
+      "mean_p": 0.73685,
+      "trial_count": 200
+    },
+    {
+      "high": 0.486148,
+      "level": 4,
+      "low": 0.405688,
+      "mean_p": 0.445947,
+      "trial_count": 200
+    }
+  ],
+  "monotone": true,
+  "notes": "",
+  "preparation_version_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "reviewer": "",
+  "scoring_config_hash": "a50b853076c53c482bfb85511076a3d209ed81345e093a3e60ea86bfbd53c915",
+  "synthetic_count": 200,
+  "synthetic_refused": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "synthetic_seed": 20260811,
+  "tag": "prod-wit-cc1",
+  "verdict": "pending"
+}

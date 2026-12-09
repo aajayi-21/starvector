@@ -130,6 +130,7 @@ def build_service_fixture(root: Path, count: int = 40,
         gates=intake_gates(config), render=loaded.render,
         outline=outline_config(config), element=element_config(config),
         placement=placement_config(config), encoders=encoders,
+        rule=config.commonness.correction_rule,
         submission_mode="mixed", clock=lambda: FIXED_CLOCK)
 
     service_config = ServiceConfig(

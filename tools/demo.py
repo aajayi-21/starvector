@@ -122,6 +122,7 @@ def demo_data(config: ScoringConfig, fit_config: FitConfig, *,
         gates=gates, render=loaded.render,
         outline=outline_config(config), element=element_config(config),
         placement=placement, encoders=encoders,
+        rule=config.commonness.correction_rule,
         submission_mode=config.validation.submission_mode, clock=clock)
     context = build_scoring_context(
         index=loaded.index, gates=gates, render=loaded.render,

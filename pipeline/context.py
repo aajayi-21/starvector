@@ -21,9 +21,9 @@ import numpy as np
 from core.canonical import sha256_hex
 from core.channels.element import vocabulary_pool_cache
 from core.channels.outline import outline_pool_cache
-from core.types import (ChannelName, ElementConfig, IntakeGates, OutlineConfig,
-                        PlacementConfig, PoolIndex, PoolScores, RenderParams,
-                        ScoringContext, Weights)
+from core.types import (ChannelName, CommonnessTable, ElementConfig,
+                        IntakeGates, OutlineConfig, PlacementConfig, PoolIndex,
+                        RenderParams, ScoringContext, Weights)
 from pool.artifacts import ManifestError
 from pool.preparation import manifest as mf
 from pool.preparation.config import ConfigError, load_preparation_config
@@ -627,7 +627,7 @@ def build_scoring_context(index: PoolIndex, gates: IntakeGates,
                           render: RenderParams, outline: OutlineConfig,
                           element: ElementConfig,
                           placement: PlacementConfig, weights: Weights,
-                          commonness: Mapping[ChannelName, PoolScores],
+                          commonness: Mapping[ChannelName, CommonnessTable],
                           scoring_config_hash: str,
                           commonness_config_hash: str) -> ScoringContext:
     """Assemble one frozen context, with table checks.
@@ -644,11 +644,34 @@ def build_scoring_context(index: PoolIndex, gates: IntakeGates,
     count = len(index.image_ids)
     kept = {name: table for name, table in commonness.items()
             if name in weights}
+    rules = {table.rule for table in kept.values()}
+    if len(rules) > 1:
+        raise ContextError(
+            f"the commonness tables mix correction rules {sorted(rules)}: "
+            "one scoring configuration has one rule (spec CC1)")
     for name, table in kept.items():
-        if table.shape != (count,) or table.dtype != np.float32:
-            raise ContextError(
-                f"commonness table {name!r} must be float32 ({count},), got "
-                f"{table.dtype} {table.shape}")
+        arrays = [("commonness", table.commonness)]
+        match table.rule:
+            case "twice-raw-v1" | "image-mean-v1":
+                if table.spread is not None:
+                    raise ContextError(
+                        f"commonness table {name!r}: a {table.rule} table "
+                        "holds no commonness spread")
+            case "image-mean-spread-v1":
+                if table.spread is None:
+                    raise ContextError(
+                        f"commonness table {name!r}: an image-mean-spread-v1 "
+                        "table needs a commonness spread")
+                arrays.append(("spread", table.spread))
+            case _:
+                raise ContextError(
+                    f"commonness table {name!r}: unknown correction rule "
+                    f"{table.rule!r}")
+        for label, array in arrays:
+            if array.shape != (count,) or array.dtype != np.float32:
+                raise ContextError(
+                    f"commonness table {name!r} {label} must be float32 "
+                    f"({count},), got {array.dtype} {array.shape}")
     return ScoringContext(
         index=index, gates=gates, render=render, outline=outline,
         element=element, placement=placement, weights=weights,

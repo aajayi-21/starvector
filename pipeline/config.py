@@ -16,8 +16,8 @@ from pathlib import Path
 from typing import Mapping
 
 from core.canonical import JsonValue, canonical_json, sha256_hex
-from core.types import (ElementConfig, IntakeGates, OutlineConfig,
-                        PlacementConfig)
+from core.types import (CORRECTION_RULES, CorrectionRule, ElementConfig,
+                        IntakeGates, OutlineConfig, PlacementConfig)
 
 SCORING_SLOT_NAMES: tuple[str, ...] = ("sketch_encoder", "sketch_pairs",
                                        "text_encoder")
@@ -153,11 +153,20 @@ class SyntheticSection:
 
 @dataclass(frozen=True, slots=True)
 class CommonnessSection:
+    """The background set and the correction rule of Layer 5.
+
+    correction_rule is the rule of spec CC1. A config that does not name
+    it reads "twice-raw-v1", and the rule enters the JSON document and
+    the hashes alone when it is a different rule. Thus each config of
+    before CC1 keeps its hash, its artifacts, and its stored rows (I4).
+    """
+
     dataset: DatasetSection
     split_salt: str
     background_count: int
     split_fractions: SplitFractionsSection
     synthetic: SyntheticSection | None
+    correction_rule: CorrectionRule = "twice-raw-v1"
 
 
 @dataclass(frozen=True, slots=True)
@@ -532,6 +541,7 @@ def parse_scoring_config(raw: object, source: str = "config") -> ScoringConfig:
         background_count=commonness_node.int_("background_count", minimum=1),
         split_fractions=fractions,
         synthetic=synthetic,
+        correction_rule=_correction_rule(commonness_node),
     )
     commonness_node.finish()
     if synthetic is not None and synthetic.count >= commonness.background_count:
@@ -604,6 +614,22 @@ def parse_scoring_config(raw: object, source: str = "config") -> ScoringConfig:
     )
     root.finish()
     return config
+
+
+def _correction_rule(node: "_Node") -> CorrectionRule:
+    """The optional commonness.correction_rule (spec CC1)."""
+    if "correction_rule" not in node._raw:
+        return "twice-raw-v1"
+    value = node.choice("correction_rule", CORRECTION_RULES)
+    match value:
+        case "twice-raw-v1":
+            return "twice-raw-v1"
+        case "image-mean-spread-v1":
+            return "image-mean-spread-v1"
+        case "image-mean-v1":
+            return "image-mean-v1"
+        case _:
+            raise ConfigError(f"commonness.correction_rule: {value!r}")
 
 
 def load_scoring_config(path: Path) -> ScoringConfig:
@@ -681,6 +707,11 @@ def config_to_json_value(config: ScoringConfig) -> dict[str, JsonValue]:
                 "count": synthetic.count,
                 "seed": synthetic.seed,
             }),
+            # The rule enters only when it is not the rule of before CC1:
+            # a config that does not name it keeps its hash (I4).
+            **({"correction_rule": config.commonness.correction_rule}
+               if config.commonness.correction_rule != "twice-raw-v1"
+               else {}),
         },
         "validation": {
             "v1_pair_count": config.validation.v1_pair_count,

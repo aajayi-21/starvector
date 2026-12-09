@@ -169,6 +169,7 @@ def run_v2(config: ScoringConfig, *, data_root: Path, records_root: Path,
         gates=intake_gates(config), render=loaded.render,
         outline=outline_config(config), element=element_config(config),
         placement=placement_config(config), encoders=encoders,
+        rule=config.commonness.correction_rule,
         submission_mode=mode, clock=clock)
 
     context = build_scoring_context(

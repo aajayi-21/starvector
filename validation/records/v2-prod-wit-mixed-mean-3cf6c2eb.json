@@ -1,0 +1,41 @@
+{
+  "code_version": "dev",
+  "commonness_config_hash": "172ba4ca16bb153272a6179ef068cc7d3aa7a665ed608741446080e93bee10e6",
+  "created_at": "2026-12-08T04:35:55.609266+00:00",
+  "dataset_bytes_retrieved": 0,
+  "dataset_config_hash": "78aac91bd7eda678912b36deb93b9c400e15009952660c085ac1961a9e35bb8a",
+  "date": "",
+  "decoy_count_max": 1392,
+  "decoy_count_min": 1392,
+  "dev_only": false,
+  "fit_record": "validation/records/fit-prod-wit-43b3ca6a.json",
+  "fusion_weights": {
+    "element": 0.5,
+    "outline": 0.5
+  },
+  "fusion_weights_fitted": true,
+  "harness": "v2",
+  "harness_config_hash": "3cf6c2eb1246e37adcac279af31717f674e9698e2c61fcb17c295a5053866a21",
+  "index_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "ks_significance": 0.912788,
+  "ks_statistic": 0.025029,
+  "mean_p_at_max_decoy_count": 0.499351,
+  "mean_p_at_min_decoy_count": 0.499351,
+  "notes": "",
+  "preparation_version_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "provider_usage": {
+    "sketch_encoder": {
+      "cache_hits": 1000,
+      "posts": 0
+    },
+    "text_encoder": {
+      "cache_hits": 1010,
+      "posts": 0
+    }
+  },
+  "reviewer": "",
+  "scoring_config_hash": "fb8b79233209ffc2624977a4ebae6856fce48cd1280abdb63d6c741e57e52d2e",
+  "tag": "prod-wit-mixed-mean",
+  "trial_count": 500,
+  "verdict": "pending"
+}

@@ -34,8 +34,8 @@ from core.fusion import fuse
 from core.intake import render_submission_strokes
 from core.normalize import commonness_correct, standardize
 from core.ranking import decoy_set, rank
-from core.types import (Atom, ElementConfig, EncodedSubmission, PoolIndex,
-                        RenderParams)
+from core.types import (Atom, CommonnessTable, ElementConfig,
+                        EncodedSubmission, PoolIndex, RenderParams)
 
 BUDGET_MS = 50.0
 ATOM_COUNT = 8
@@ -145,7 +145,11 @@ def run_bench(count: int, dimension: int, vocabulary_count: int,
     outline_config = OutlineConfig(comparison_rule="center-cosine-v1")
     render = RenderParams(canvas_px=512, line_width_px=3)
     rng = np.random.default_rng(seed + 2)
-    commonness = {name: rng.standard_normal(count).astype(np.float32) * 0.1
+    commonness = {name: CommonnessTable(
+                      rule="twice-raw-v1",
+                      commonness=(rng.standard_normal(count).astype(np.float32)
+                                  * 0.1),
+                      spread=None)
                   for name in WEIGHTS}
     target = index.image_ids[0]
     drawing = [atom for atom in submission.atoms
