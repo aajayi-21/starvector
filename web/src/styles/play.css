@@ -5,6 +5,12 @@
  * on its edge; the side holds the day, the words, and the one button,
  * whose foot is level with the foot of the canvas. The fields, the
  * buttons, and the canvas have an edge; nothing else has.
+ *
+ * Each view with the switch between the two modes draws the same grid,
+ * with a canvas or with a message, and no view changes the columns.
+ * Thus the switch and the code keep one place (owner ruling of
+ * 2026-12-07). A view with no canvas has a plate in the drawing area
+ * (intake/stage-plate.tsx).
  */
 
 .play {
@@ -14,24 +20,8 @@
      screens that start with a heading. */
   margin-top: -20px;
 }
-/* The days, over a view that holds a message and no canvas. */
-.play-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
 .play-how {
   font-size: 15px;
-}
-
-/* A view that holds a message and no canvas. */
-.play-message {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  max-width: 640px;
-  padding: 28px 0 12px;
 }
 
 /* — the days in a row (ui/day-stepper.tsx) — */
@@ -176,10 +166,9 @@ button.day-calendar-day:hover {
   justify-content: center;
   column-gap: 12px;
 }
-/* After the result of an instant trial the photo stands beside the sketch. */
-.workspace.has-result {
-  grid-template-columns: 60px minmax(0, 1fr) 36px minmax(0, 1fr);
-}
+/* After the result of an instant trial the photo is in the side, over
+   the result, and the columns stay as they are: wider columns for the
+   photo moved the switch (owner pick of 2026-12-08). */
 
 /* A sketch that stayed from a day that closed: the player says what to
    do with it, over the screen. */
@@ -205,6 +194,23 @@ button.day-calendar-day:hover {
 .play-day .day-stepper {
   margin-bottom: 26px;
 }
+/* The row under the switch on a view with no row of days: the mode and
+   one fact, at the height of the row of days, so the code stands at
+   one height in the two modes. */
+.play-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 40px;
+  margin: 0 0 26px;
+  color: var(--text-2);
+  font-size: 16px;
+}
+.play-row strong {
+  color: var(--text);
+  font-family: var(--display);
+}
 .day-code {
   margin: 0;
   font-size: 38px;
@@ -217,6 +223,10 @@ button.day-calendar-day:hover {
   line-height: 1.05;
   letter-spacing: 0.16em;
   white-space: nowrap;
+}
+/* The place of the code, on a view with no code. */
+.day-code.is-empty {
+  color: var(--border);
 }
 .play-day-meta {
   display: flex;
@@ -342,6 +352,46 @@ button.day-calendar-day:hover {
   color: var(--text-3);
   font-size: 15px;
 }
+/* — the plate in the place of the canvas (intake/stage-plate.tsx) — */
+/* The tools as a dim picture: nothing in it can be pressed. */
+.stage-rail {
+  opacity: 0.3;
+  pointer-events: none;
+}
+/* The size and the look of the canvas (sketch/canvas.tsx). A message
+   longer than the square makes the plate taller. */
+.stage-surface {
+  display: grid;
+  aspect-ratio: 1;
+  width: 100%;
+  border: 1px solid var(--canvas-border);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+}
+.stage-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 32px;
+  text-align: center;
+}
+.stage-content > p {
+  max-width: 30em;
+}
+/* A message to read starts at the left edge. */
+.stage-content.is-reading {
+  align-items: flex-start;
+  padding: 48px;
+  text-align: left;
+}
+.stage-lead {
+  color: var(--text-2);
+  font-size: 19px;
+}
+
 /* The line under the canvas: the eraser's sizes, and a hint. */
 .canvas-foot {
   grid-column: 2;
@@ -405,6 +455,14 @@ button.day-calendar-day:hover {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+/* What ends the side of a view with a message. */
+.side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 24px;
 }
 .words-block {
   display: flex;
@@ -656,6 +714,9 @@ button.day-calendar-day:hover {
   .day-date {
     min-width: 0;
   }
+  .play-modes a {
+    padding: 0 12px;
+  }
   .sent {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     column-gap: 32px;
@@ -670,9 +731,6 @@ button.day-calendar-day:hover {
   /* The home screen holds the way to how it works on a phone. */
   .play-how {
     display: none;
-  }
-  .play-message {
-    padding-top: 16px;
   }
   /* One column: the day, the canvas at full width, the colors and the
      tools, the words, and the send bar pinned over the tab bar. */
@@ -690,11 +748,24 @@ button.day-calendar-day:hover {
   .play-day {
     padding-bottom: 0;
   }
-  .play-day .day-stepper {
+  .play-day .day-stepper,
+  .play-row {
     margin-bottom: 12px;
   }
   .play-day .day-code {
     font-size: 40px;
+  }
+  /* A view with a message has no pinned bar to leave room for. */
+  .workspace:has(.stage-plate) {
+    padding-bottom: 0;
+  }
+  .stage-content,
+  .stage-content.is-reading {
+    gap: 12px;
+    padding: 20px;
+  }
+  .side-foot {
+    padding-top: 8px;
   }
   /* The date takes the room between the arrows, on one line. */
   .day-stepper .day-date {
@@ -877,8 +948,16 @@ button.day-calendar-day:hover {
 }
 
 /* — the two modes of Play (spec IM1 §16) — */
+/* Two equal halves: the current link is bold, and a switch that takes
+   its width from its words changes width with the mode. */
 .play-modes {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-self: flex-start;
+  max-width: 100%;
+}
+.play-modes a {
+  white-space: nowrap;
 }
 .play-day .play-modes {
   margin-bottom: 14px;

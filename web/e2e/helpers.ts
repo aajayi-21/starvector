@@ -1,6 +1,7 @@
 import { pbkdf2Sync } from "node:crypto";
 
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 /** Kept equal to serve_fixture.py by hand. */
 export const SERVER = "http://127.0.0.1:8199";
@@ -123,4 +124,44 @@ export async function solvedProof(request: APIRequestContext): Promise<string> {
     }
   }
   throw new Error("the fixture challenge did not solve");
+}
+
+/** Where an element is in the window, and its size. */
+export interface Place {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The place of a visible element. */
+export async function placeOf(locator: Locator): Promise<Place> {
+  await expect(locator).toBeVisible();
+  const box = await locator.boundingBox();
+  if (box === null) {
+    throw new Error("the element has no box");
+  }
+  return box;
+}
+
+/**
+ * Two places are one place: the element did not move and did not
+ * change size. Half a pixel is the room for a rounded layout value.
+ */
+export function expectSamePlace(now: Place, before: Place): void {
+  for (const side of ["x", "y", "width", "height"] as const) {
+    expect(Math.abs(now[side] - before[side]), side).toBeLessThanOrEqual(0.5);
+  }
+}
+
+/** True when the centre of the first place is inside the second. */
+export function centreInside(inner: Place, outer: Place): boolean {
+  const x = inner.x + inner.width / 2;
+  const y = inner.y + inner.height / 2;
+  return (
+    x > outer.x &&
+    x < outer.x + outer.width &&
+    y > outer.y &&
+    y < outer.y + outer.height
+  );
 }

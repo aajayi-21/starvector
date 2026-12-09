@@ -1024,3 +1024,58 @@ describe("the start report (spec R1 §4)", () => {
     expect(count.starts).toBe(1);
   });
 });
+
+/**
+ * The frame of Play on the daily view (owner ruling of 2026-12-07):
+ * a view with a message has the switch in the head of the side and the
+ * message in the drawing area.
+ */
+describe("the frame of the daily challenge", () => {
+  const modes = () => screen.queryByRole("navigation", { name: "Play modes" });
+
+  it("has the switch while the day is on its way", async () => {
+    const base = makeMockApi({ today: HARNESS_TODAY });
+    const api: Api = { ...base, getDay: () => new Promise(() => {}) };
+    renderAt("/today", api);
+    expect(await screen.findByText("Loading today…")).toBeDefined();
+    await waitFor(() => expect(modes()).not.toBeNull());
+    expect(screen.getByTestId("stage-plate")).toBeDefined();
+  });
+
+  it("puts the message of a closed day in the drawing area, with its code", async () => {
+    const base = makeMockApi({ today: HARNESS_TODAY });
+    const api: Api = {
+      ...base,
+      getDay: async () => ({
+        ...(await base.getDay()),
+        status: "closed" as const,
+        submitted: false,
+      }),
+    };
+    renderAt("/today", api);
+    const heading = await screen.findByRole("heading", {
+      name: "Today has closed",
+    });
+    expect(screen.getByTestId("stage-plate").contains(heading)).toBe(true);
+    const head = modes()?.closest(".play-day");
+    expect(head?.querySelector(".day-code")).not.toBeNull();
+    expect(head?.querySelector(".day-code.is-empty")).toBeNull();
+  });
+
+  it("puts the message of no open day in the drawing area", async () => {
+    const base = makeMockApi({ today: HARNESS_TODAY });
+    const api: Api = {
+      ...base,
+      getDay: () => Promise.reject(new ApiError(404, undefined, "no day open")),
+    };
+    renderAt("/today", api);
+    const heading = await screen.findByRole("heading", {
+      name: "No day is open right now",
+    });
+    expect(screen.getByTestId("stage-plate").contains(heading)).toBe(true);
+    expect(modes()).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Play an instant trial" }),
+    ).toBeDefined();
+  });
+});

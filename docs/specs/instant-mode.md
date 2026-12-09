@@ -704,6 +704,16 @@ Ruling 3.
 The screens follow the night-sky theme of today. The owner picks the
 layout from mock screens before build item IM1.10.
 
+*Note, 2026-12-07 — one position for the switch (owner ruling).* The
+owner ruled on the Play screen after the first build. The switch
+between the two modes must not move. Before a trial, `Get a code` is
+in the area of the canvas. Three rules follow, and §24 has the layout
+that the owner picked from mock screens.
+
+- The switch has one position in each view that has it.
+- Before a trial, `Get a code` is in the area of the canvas.
+- A view with a message and no canvas puts the message in that area.
+
 ## 17. Integrity
 
 - **I1.** No target is there before the pulse. The send path has no
@@ -1024,6 +1034,37 @@ IM1.2.
   of the day is one small line below the heading, and the count of
   sends is the last line. The control `Play an instant trial while
   you wait` opens the instant screen.
+- **One position for the switch.** The owner ruled on 2026-12-07 and
+  picked the layout from mock screens on 2026-12-08. This time the
+  mock screens came before the build, as §16 says. Each view of Play
+  with the switch has the same columns: the area of the canvas, and
+  the side. The switch is the first line of the side. Below it are
+  one row, the code, and one line. The row is the row of days on the
+  daily challenge. On the instant trial the row has the name of the
+  mode and the sends that are left today. Thus the code is at one
+  height in the two modes.
+- **Before a trial** the area of the canvas has a plate with the dimensions
+  and the look of the canvas. `Get a code` is in the middle of the
+  plate. The tools are dim on its edge, and no tool operates. The side
+  has an empty position for the code. No canvas and no sketch are on
+  the screen until the trial has its code.
+- **A view with a message** has the same plate. Three such views are
+  the first read of a view, the closed day, and no open day. Three
+  more are the limit of the day, the agreement of a guest, and the
+  closed door of §8. The closed door has no row of days, because a
+  guest sends no daily `GET`.
+- **The result of an instant trial** has the photo in the side, above
+  the trial score. The columns do not change. Before this ruling, the
+  result made the two columns equal, and that moved the switch.
+- **The two parts of the switch have equal width.** The current part
+  is bold, and a switch that gets its width from its words changes
+  width with the mode.
+- **The window keeps the space of the scroll bar** on each screen. A
+  screen that becomes longer than the window does not move to the
+  side.
+- **`Again`** shows the top of the screen.
+- **The view after a send of the daily challenge does not change.**
+  The ruling of 2026-12-06 stays: that view has no switch.
 - **The listing of the revealed days stays,** with a new address:
   `GET /api/days`. The row of days and the leaderboard read it. The two
   practice paths give 404.
