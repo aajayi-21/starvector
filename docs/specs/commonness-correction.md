@@ -1,10 +1,9 @@
 # Spec CC1 — the commonness correction: the mean and the spread of each image
 
 **Status:** ruled on 2026-12-08 (§11). Built on the branch
-`feat/commonness-correction` (§12). The new fit gives the frozen weights
-again (O5). Gate V1 is on the incorrect side of §6 item 1 (§12.8). The
-rule of the mean alone has its measurements (§12.9), and the server
-change waits for a ruling of the owner on the rule.
+`feat/commonness-correction` (§12). The owner adopted the rule of the
+mean alone, `image-mean-v1` (O9, §12.9). Its fit record waits for the
+verdict of the owner (O5, §12.11).
 **Phase:** after the production cutover. Layer 5 is in the tier that
 changes rarely, and `CLAUDE.md` §5 tells that its formula is fixed. This
 spec proposes a change of that formula, thus each part of it needs a
@@ -286,6 +285,13 @@ The owner gave each ruling on 2026-12-08.
   today.
 - **O8 — what a result page tells.** A page shows the score of the
   active configuration alone, and it does not name an earlier score.
+- **O9 — the rule.** The rule of the mean alone, `image-mean-v1`
+  (§12.9), and not the rule of §4. The owner accepts the two values of
+  that rule on the incorrect side of a gate. The first is the deviation
+  of the sketch alone in V5, 0.1072 against the line of O2. The second
+  is the first ten and the mean target rank in V1, against gate 1 of
+  §6. The line of O2 and the text of §6 do not change. The production
+  config is `configs/scoring/prod-wit-mixed-mean.json`.
 
 **Ruling O8 and the architecture do not agree.** Architecture §21
 (rescore, do not migrate) tells to keep the earlier version where the
@@ -301,18 +307,21 @@ scores, as the pages do (§12.10). This build does not change the text of
 
 ### 12.1 What the build adds
 
-- **The rule.** `core/normalize.py` gets the rule
-  `image-mean-spread-v1`. The commonness section of a scoring config
-  names its rule in the field `correction_rule`. A config with no field
-  has the rule `twice-raw-v1`, the formula of today.
-- **The tables.** `pipeline/commonness.py` writes a second file for each
-  channel, `<channel>.spread.npy`, adjacent to the table of the mean. The
-  name of the rule enters the commonness config hash.
+- **The rules.** `core/normalize.py` gets the rules
+  `image-mean-spread-v1` and `image-mean-v1` (§12.9). The commonness
+  section of a scoring config names its rule in the field
+  `correction_rule`. A config with no field has the rule
+  `twice-raw-v1`, the formula of today.
+- **The tables.** For the rule `image-mean-spread-v1`,
+  `pipeline/commonness.py` writes a second file for each channel,
+  `<channel>.spread.npy`, adjacent to the table of the mean. The name of
+  the rule enters the commonness config hash.
 - **Harness V5.** `validation/image_rank.py` calculates the statistic
   of §3, and the V5 record holds it with the line of O2.
-- **The config.** `configs/scoring/prod-wit-mixed-cc1.json` is the
-  scoring config of the production lineage with the new rule. Its
-  weights are the weights of today until the verdict of O5.
+- **The configs.** `configs/scoring/prod-wit-mixed-mean.json` is the
+  scoring config of the production lineage with the rule of O9.
+  `configs/scoring/prod-wit-mixed-cc1.json` has the rule of §4, and
+  its records stay as the measurements of §12.8.
 
 ### 12.2 The hashes of the earlier configurations
 
@@ -477,8 +486,7 @@ field open.
 - **V2.** `v2-prod-wit-mixed-mean-3cf6c2eb.json`: on 500 null trials the
   KS statistic is 0.0250 (significance 0.91), and the mean trial score
   is 0.4994.
-- **Not measured.** V3, V4, and the fit of O5 have no record for this
-  rule. They follow a ruling for it.
+- **V3, V4, and the fit of O5.** After ruling O9, §12.11.
 
 The division by the commonness spread costs the most signal of a sketch
 in V1. It changes the deviation of the sketch with its description by
@@ -505,4 +513,37 @@ rows of the active configuration, as the server does (§12.4):
   configurations.
 
 Spec R1 §5 gets a dated note.
+
+### 12.11 The fit and the gates of the rule of O9
+
+Each run read the provider cache alone and sent nothing, and each
+record has its verdict field open.
+
+- **The fit (O5).** `fit-prod-wit-mean-bd9c42c6.json`, with the fit
+  config `configs/fit/prod-wit-mean.json`: `configs/fit/prod-wit.json`
+  with the tag `prod-wit-mean`, for the cause of §12.8. The winner is
+  element 0.45, outline 0.50, and placement 0.05, at 0.906462 on the fit
+  trials and 0.900209 on the holdout trials. With the placement channel
+  cut, the best mix is element 0.50 and outline 0.50, at 0.906435: the
+  frozen weights of today. The scoring hash of
+  `configs/scoring/prod-wit-mixed-mean.json` thus stays `fb8b7923`.
+  The config names the fit record of 2026-11-13 until the verdict of
+  the owner on the new record.
+
+  | Fit record | Winner | Fit trials | Holdout trials | Element 0.50, outline 0.50 |
+  |---|---|---|---|---|
+  | Today, `fit-prod-wit-43b3ca6a` | 0.45, 0.50, 0.05 | 0.906632 | 0.900987 | 0.906615 |
+  | `image-mean-v1` | 0.45, 0.50, 0.05 | 0.906462 | 0.900209 | 0.906435 |
+  | `image-mean-spread-v1` | 0.45, 0.45, 0.10 | 0.905334 | 0.899306 | 0.905321 |
+
+- **V3.** `v3-prod-wit-mean-3cbef54d.json`: monotone, with the level
+  means 0.99999, 0.99925, 0.94227, 0.73545, and 0.44613. The interval of
+  level 4 (0.407 to 0.486) does not hold 0.5, as in the record of today.
+- **V4.** `v4-prod-wit-mean-06b0ac3e.json`: a new fit with the outline
+  channel out costs 0.0151 on the holdout trials, and with the element
+  channel out 0.0708. Today: 0.0150 and 0.0708. The placement channel
+  costs −0.0001, below the line of 0.01, thus the cut of 2026-11-13
+  stays correct. With the placement channel out, the new fit is element
+  0.50 and outline 0.50.
+- **V1, V2, and V5.** §12.9.
 

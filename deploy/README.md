@@ -574,7 +574,7 @@ box cannot make them, because it does not hold the background set:
 
 ```
 ssh <box> 'mkdir -p staging/data/commonness/fff3dddd'
-rsync -a data/commonness/fff3dddd/cf632e7a <box>:staging/data/commonness/fff3dddd/
+rsync -a data/commonness/fff3dddd/172ba4ca <box>:staging/data/commonness/fff3dddd/
 ```
 
 On the box, at a time that is not near the rollover hour:
@@ -601,7 +601,7 @@ On the box, at a time that is not near the rollover hour:
    gives the command of step 4 with the scoring hash.
 
    ```
-   sudo sv day rescore --config configs/scoring/prod-wit-mixed-cc1.json
+   sudo sv day rescore --config configs/scoring/prod-wit-mixed-mean.json
    ```
 
 4. Write the boards of the new configuration:
@@ -611,7 +611,7 @@ On the box, at a time that is not near the rollover hour:
    ```
 
 5. In `/etc/starvector/service.json`, set
-   `"scoring_config": "configs/scoring/prod-wit-mixed-cc1.json"`, and
+   `"scoring_config": "configs/scoring/prod-wit-mixed-mean.json"`, and
    start the server:
 
    ```

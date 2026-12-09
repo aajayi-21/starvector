@@ -1,0 +1,79 @@
+{
+  "bootstrap_count": 2000,
+  "bootstrap_interval": 0.95,
+  "code_version": "dev",
+  "commonness_config_hash": "172ba4ca16bb153272a6179ef068cc7d3aa7a665ed608741446080e93bee10e6",
+  "commonness_contributors": {
+    "element": 1000,
+    "outline": 739,
+    "placement": 239
+  },
+  "control_at_half": false,
+  "created_at": "2026-12-09T02:09:54.798067+00:00",
+  "date": "",
+  "dev_only": false,
+  "fit_config_hash": "bd9c42c6a3a3ab7d3bab7f9f04468d6f8fc100bded44fad126a5990936485b5a",
+  "fit_record": "validation/records/fit-prod-wit-43b3ca6a.json",
+  "fusion_weights": {
+    "element": 0.5,
+    "outline": 0.5
+  },
+  "fusion_weights_fitted": true,
+  "generator_config_hash": "36469be1161497a9fcdf10a3152d7ef654869bc1dcd580dd6580143cb4808607",
+  "harness": "v3",
+  "harness_config_hash": "3cbef54db9c99316ba6e331ac6dfad0f6fe8b8a52a3271213fa3931ab0c1b73d",
+  "index_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "levels": [
+    {
+      "high": 1.0,
+      "level": 0,
+      "low": 0.999989,
+      "mean_p": 0.999996,
+      "trial_count": 200
+    },
+    {
+      "high": 0.999889,
+      "level": 1,
+      "low": 0.998046,
+      "mean_p": 0.999253,
+      "trial_count": 200
+    },
+    {
+      "high": 0.961609,
+      "level": 2,
+      "low": 0.92023,
+      "mean_p": 0.942267,
+      "trial_count": 200
+    },
+    {
+      "high": 0.776541,
+      "level": 3,
+      "low": 0.694634,
+      "mean_p": 0.735453,
+      "trial_count": 200
+    },
+    {
+      "high": 0.486299,
+      "level": 4,
+      "low": 0.406929,
+      "mean_p": 0.446133,
+      "trial_count": 200
+    }
+  ],
+  "monotone": true,
+  "notes": "",
+  "preparation_version_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
+  "reviewer": "",
+  "scoring_config_hash": "fb8b79233209ffc2624977a4ebae6856fce48cd1280abdb63d6c741e57e52d2e",
+  "synthetic_count": 200,
+  "synthetic_refused": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "synthetic_seed": 20260811,
+  "tag": "prod-wit-mean",
+  "verdict": "pending"
+}

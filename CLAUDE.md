@@ -238,9 +238,9 @@ If you are tempted to widen one of these signatures, that is a signal the logic 
 in a different layer.
 
 Note, 2026-12-08 (spec CC1, ruling O3): the commonness of one channel is one frozen
-record, `CommonnessTable`, with the name of the correction rule and its arrays. The rule
-`twice-raw-v1` reads the mean alone, and the rule `image-mean-spread-v1` also reads the
-commonness spread. `Normalize` keeps two arguments.
+record, `CommonnessTable`, with the name of the correction rule and its arrays. The rules
+`twice-raw-v1` and `image-mean-v1` read the mean alone, and the rule
+`image-mean-spread-v1` also reads the commonness spread. `Normalize` keeps two arguments.
 
 ### Stability tiers
 
@@ -251,9 +251,10 @@ commonness spread. `Normalize` keeps two arguments.
 | L5 normalization, L6 fusion | Rarely | Formula is fixed; only weights change |
 | L8 ranking, L9 aggregation | **Never** | Invalidates published scores |
 
-Note, 2026-12-08 (spec CC1, ruling O1): Layer 5 has two correction rules, and the field
-`correction_rule` of the scoring config names the rule. Each rule is fixed. A new rule is
-a new scoring configuration with adjacent rows (spec SC1 rule 4), not an edit of a rule.
+Note, 2026-12-08 (spec CC1, rulings O1 and O9): Layer 5 has three correction rules, and
+the field `correction_rule` of the scoring config names the rule. The production rule is
+`image-mean-v1`. Each rule is fixed. A new rule is a new scoring configuration with
+adjacent rows (spec SC1 rule 4), not an edit of a rule.
 
 Treat the atom type list (`DESCRIPTION`, `RELATION`, `WHOLE-DRAWING`) and the element
 schema as frozen. Changing either invalidates every stored atom and every rarity weight.

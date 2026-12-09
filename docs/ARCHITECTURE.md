@@ -92,7 +92,7 @@ Every specialized term used in this document, defined once. Terms are used consi
 
 **Commonness score** — How well a given pool image scores against a typical submission, for a given channel. High commonness means the image is a "crowd-pleaser" that scores decently against everything. Written `common_c(x)`.
 
-**Commonness spread** — How much the score of a given pool image changes from one typical submission to the subsequent one, for a given channel: the standard deviation across the background set. Written `spread_c(x)`. The correction rule of spec CC1 reads it (§13.1).
+**Commonness spread** — How much the score of a given pool image changes from one typical submission to the subsequent one, for a given channel. It is the standard deviation across the background set. Written `spread_c(x)`. The correction rule `image-mean-spread-v1` of spec CC1 reads it, and the production rule `image-mean-v1` does not (§13.1).
 
 **Fused score** — The single combined number per pool image, after all channels are merged. Written `s(q, x)`.
 
@@ -106,7 +106,7 @@ Every specialized term used in this document, defined once. Terms are used consi
 
 **Standardizing** — Rescaling a list of numbers so their average becomes 0 and their spread becomes 1. Used to put different channels on a common scale so they can be combined.
 
-**Commonness correction** — Subtracting each image's commonness score from its raw channel score, so images stop earning points merely for being generic. The rule of spec CC1 also divides by the commonness spread (§13.1).
+**Commonness correction** — Subtracting each image's commonness score from its raw channel score, so images stop earning points merely for being generic. The rules of spec CC1 standardize the raw score before the subtraction (§13.1).
 
 **Soft matching** — Deciding which atoms correspond to which elements while allowing partial and split credit, rather than forcing a hard one-to-one pairing. Implemented by a standard iterative algorithm (Sinkhorn's algorithm), described in §12.
 
@@ -144,7 +144,7 @@ Raw similarity numbers are meaningless. A similarity of 0.71 tells a player noth
 
 **Useful consequence:** any *additive* adjustment that depends only on the submission cannot change the sorted order, and is therefore free. The qualifier is load-bearing: a submission-only *multiplicative* factor applied before the commonness correction rescales `raw` against the image-dependent baseline in `2 × raw − common(x)`, and does change the order — the Phase 4 review measured this defect in the placement channel's first form. Standardizing comes after the correction and stays free. Anything that depends on the *image* — commonness correction, for instance — does change the order and is genuinely part of the scoring method.
 
-**Note, 2026-12-08 — spec CC1.** The correction rule `image-mean-spread-v1` standardizes the raw scores of the submission before the correction. That change of scale reads the submission alone, and as the paragraph above tells, it changes the sequence of the pool images. The change is deliberate and a part of the method: the commonness score and the commonness spread of each image are measured on that scale.
+**Note, 2026-12-08 — spec CC1.** The correction rules `image-mean-v1` and `image-mean-spread-v1` standardize the raw scores of the submission before the correction. That change of scale reads the submission alone, and as the paragraph above tells, it changes the sequence of the pool images. The change is deliberate and a part of the method. The build measures the commonness score and the commonness spread of each image on that scale.
 
 ### Rule 3 — The target must be indistinguishable from the decoys
 
@@ -670,14 +670,19 @@ corrected(q, x) = 2 × raw(q, x) − common(x)
 
 *Why the factor of two.* This is the standard form of the correction, chosen so that the adjustment removes the image's baseline appeal without over-subtracting into negative territory for genuinely good matches. (In the literature this is known as cross-domain similarity local scaling, and the standard form also subtracts a term for the query side — but that term is the same for every image, so by Rule 2 it cannot change the ranking and is dropped.)
 
-**Note, 2026-12-08 — the mean and the spread of each image (spec CC1).** The formula above removes half of the mean of each image across the background set, and harness V5 found images with a large share of the first ten positions. Spec CC1 (`docs/specs/commonness-correction.md`) adds a second correction rule, `image-mean-spread-v1`:
+**Note, 2026-12-08 — the mean and the spread of each image (spec CC1).** The formula above removes half of the mean of each image across the background set. Harness V5 found images with a large share of the first ten positions. Spec CC1 (`docs/specs/commonness-correction.md`) adds two correction rules:
 
 ```
 z(q, x)         = raw(q, x), standardized across the pool
-corrected(q, x) = ( z(q, x) − common(x) ) / spread(x)
+image-mean-v1:          corrected(q, x) = z(q, x) − common(x)
+image-mean-spread-v1:   corrected(q, x) = ( z(q, x) − common(x) ) / spread(x)
 ```
 
-`common(x)` is the mean of `z` across the background set, and `spread(x)` is the commonness spread: the standard deviation of `z` across the background set. Each image thus has a mean of zero and a spread of one across the background set. The field `correction_rule` of the commonness section of a scoring config names the rule. A config with no field has the rule `twice-raw-v1`, the formula above, and keeps its hashes.
+`common(x)` is the mean of `z` across the background set, and `spread(x)` is the commonness spread: the standard deviation of `z` across the background set. With `image-mean-v1`, each image has a mean of zero across the background set. With `image-mean-spread-v1`, each image also has a spread of one.
+
+The owner adopted `image-mean-v1` for production on 2026-12-08 (spec CC1 §11, ruling O9). In harness V1, the division by the spread cost the most signal of a sketch (spec CC1 §12.9).
+
+The field `correction_rule` of the commonness section of a scoring config names the rule. A config with no field has the rule `twice-raw-v1`, the formula above, and keeps its hashes.
 
 ### 13.2 How the commonness table is computed
 
@@ -689,7 +694,7 @@ for x in pool:
     common[c][x] = mean( channel_c(q_bg, x) for q_bg in background_set )
 ```
 
-With the rule `image-mean-spread-v1` (spec CC1), one read of the background set gives two tables for each channel: the mean and the commonness spread of the standardized score. A spread of zero stops the build, and no default value goes in its position.
+With the rule `image-mean-v1` (spec CC1), the table of each channel is the mean of the standardized score across the background set. With the rule `image-mean-spread-v1`, each channel has two tables from one read of the background set. They are the mean and the commonness spread of the standardized score. A spread of zero stops the build, and no default value goes in its position.
 
 The background set needs a few thousand submissions. You have no players yet, so manufacture them from two sources:
 
