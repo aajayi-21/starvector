@@ -46,6 +46,11 @@ test("an account plays an instant trial and sees the photo", async ({
   const input = page.getByLabel("Add a word");
   await input.fill("tall vertical structure");
   await input.press("Enter");
+  const canvasPlace = await placeOf(page.getByTestId("sketch-canvas"));
+  // No replay before the result.
+  await expect(
+    page.getByRole("button", { name: "Replay your sketch" }),
+  ).toHaveCount(0);
 
   const imageLoaded = page.waitForResponse(
     (response) => response.url().includes("/image/") && response.ok(),
@@ -66,6 +71,19 @@ test("an account plays an instant trial and sees the photo", async ({
   await expect(page.getByText("How this photo was picked")).toBeVisible();
   // The result changes no column: the photo is in the side.
   expectSamePlace(await placeOf(modes), switchPlace);
+  // The sketch replays where the canvas was, and the controls of the
+  // replay are below it (spec SS1 §6.1).
+  expectSamePlace(
+    await placeOf(page.getByRole("img", { name: "Your sketch" })),
+    canvasPlace,
+  );
+  await expect(page.getByTestId("sketch-canvas")).toHaveCount(0);
+  const again = page.getByRole("button", { name: "Replay your sketch" });
+  await again.click();
+  await expect(again).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Save the replay as a GIF" }),
+  ).toBeVisible();
   const report = page.locator("section").filter({ hasText: "What connected" });
   await expect(
     report.getByText("tall vertical structure", { exact: true }),

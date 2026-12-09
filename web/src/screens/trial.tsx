@@ -8,21 +8,25 @@
  * result and not below a fold. The page holds no word of the send
  * (spec SS1 ruling 2): the words are in the public database.
  *
+ * The sketch draws itself, and the controls below it play it again and
+ * save the replay (spec SS1 §6.1). The page is public, so the controls
+ * say `the sketch`: the reader can be a person who did not make it.
+ *
  * The last part is the check: the pulse, the pick facts, and the
  * command that a reader runs on a saved copy of the answer.
  */
 
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useApi } from "../api/client";
 import type { PublicTrial } from "../api/types";
 import { friendlyMessage, isRefusal } from "../api/types";
-import { strokeWidthFor } from "../sketch/core";
+import { AnimatedReplay } from "../sketch/replay-canvas";
 import { ChanceMeter } from "../ui/chance-meter";
 import { chanceLine, ordinal, percentBeaten } from "../ui/format";
-import { SketchThumb, THUMB_BOX } from "../ui/sketch-thumb";
+import { ReplayControls, replayStrokes } from "../ui/sketch-replay";
 import { Credit } from "./reveal";
 
 /**
@@ -102,6 +106,8 @@ function TrialPage(props: { trial: PublicTrial }): React.JSX.Element {
   const score = trial.trial;
   const who = ownerName(trial);
   const sent = new Date(trial.received_at);
+  const strokes = useMemo(() => replayStrokes(trial.strokes), [trial.strokes]);
+  const [play, setPlay] = useState(0);
   return (
     <article className="trial-page">
       <header className="trial-head">
@@ -125,12 +131,13 @@ function TrialPage(props: { trial: PublicTrial }): React.JSX.Element {
       <div className="trial-pair">
         <figure className="trial-sketch">
           {trial.state === "sketch" ? (
-            <SketchThumb
-              strokes={trial.strokes}
+            <AnimatedReplay
+              strokes={strokes}
+              play={play}
               label={`The sketch of ${who}`}
-              // One sketch at the width of the page: the line of the
-              // drawing, and not the heavier line of a small picture.
-              lineWidth={strokeWidthFor(THUMB_BOX)}
+              // A share link opens this page: the line has the part of
+              // the side that the scorer's render has (spec SS1 D7).
+              line="share"
             />
           ) : (
             <p className="trial-mark" role="note">
@@ -145,6 +152,15 @@ function TrialPage(props: { trial: PublicTrial }): React.JSX.Element {
               ? `, sent with ${trial.words} ${trial.words === 1 ? "typed line" : "typed lines"} that this page does not show`
               : ""}
           </figcaption>
+          {trial.state === "sketch" ? (
+            <ReplayControls
+              strokes={strokes}
+              date={trial.date}
+              shareText="A sketch from a Starvector instant trial."
+              onReplay={() => setPlay((count) => count + 1)}
+              whose="the"
+            />
+          ) : null}
         </figure>
         <figure className="trial-photo">
           <div className="picture-frame">

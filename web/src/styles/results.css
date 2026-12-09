@@ -71,6 +71,11 @@
 .picture-name {
   font-weight: 600;
 }
+/* The controls of the replay, below the name of the sketch (spec SS1
+   §6.1). */
+.picture-replay {
+  margin-top: 4px;
+}
 /* A picture: square, with no frame around it. Practice uses it too. */
 .picture-frame {
   aspect-ratio: 1 / 1;
@@ -579,6 +584,12 @@ details.row-disclosure.skill-more > summary {
   .picture figcaption > .subtle {
     grid-area: 3 / 1 / 4 / 3;
     margin-top: 4px;
+  }
+  /* The two pictures share one row on a phone, so the controls of the
+     replay take a row of their own below the credit. */
+  .picture figcaption > .picture-replay {
+    grid-area: 4 / 1 / 5 / 3;
+    margin-top: 0;
   }
   .result-summary {
     gap: 14px;

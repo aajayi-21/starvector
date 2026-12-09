@@ -11,6 +11,9 @@
  * Nothing here has a box: the photo, the sketch, and the buttons are
  * the things with an edge or a fill.
  *
+ * The player's sketch draws itself, and the controls below it play it
+ * again and save the replay (spec SS1 §6.1).
+ *
  * No "good match" wording anywhere (spec M1 §9 copy rules): the
  * screen states the result against chance and grades nothing.
  */
@@ -23,6 +26,7 @@ import {
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 
 import { useApi } from "../api/client";
 import type {
@@ -36,7 +40,8 @@ import type {
 } from "../api/types";
 import { friendlyMessage, isRefusal } from "../api/types";
 import { floorSentence, privateOwnRow } from "../board/core";
-import { ReplayCanvas } from "../sketch/canvas";
+import type { ReplayStroke } from "../sketch/replay";
+import { AnimatedReplay } from "../sketch/replay-canvas";
 import { AvatarCircle } from "../ui/avatar";
 import { ChanceMeter } from "../ui/chance-meter";
 import { useDayNames } from "../ui/day-names";
@@ -45,6 +50,7 @@ import { useNarrow } from "../ui/narrow";
 import { isPostClose, photoNoun } from "../ui/pick-copy";
 import { PrivateRowBadge } from "../ui/private-row-badge";
 import { ShareResultButton } from "../ui/share-button";
+import { ReplayControls, replayStrokes } from "../ui/sketch-replay";
 
 function readSentCopy(day: string): WireRecord | null {
   try {
@@ -135,8 +141,16 @@ function RevealBody(props: { view: RevealView }): React.JSX.Element {
     retry: false,
   });
 
-  const sentCopy = readSentCopy(view.day);
+  // The copy of this device shows first, and the stored copy of the
+  // server takes its place: the two hold the same strokes.
+  const sentCopy = useMemo(() => readSentCopy(view.day), [view.day]);
   const replayRecord = submission.data?.record ?? sentCopy;
+  const strokes = useMemo(
+    () =>
+      replayRecord === null ? null : replayStrokes(replayRecord.canvas_strokes),
+    [replayRecord],
+  );
+  const [play, setPlay] = useState(0);
   const trial = view.trial;
   const place = placeInHistory(history.data, view.day);
   const players = leaderboard.data?.rows.length ?? 0;
@@ -193,13 +207,23 @@ function RevealBody(props: { view: RevealView }): React.JSX.Element {
           <figure className="picture">
             <div className="picture-frame is-sketch">
               <SketchReplay
-                record={replayRecord ?? null}
+                strokes={strokes}
+                play={play}
                 loading={submission.isPending && sentCopy === null}
                 sent={trial !== null}
               />
             </div>
             <figcaption>
               <span className="picture-name">Your sketch</span>
+              {strokes === null || strokes.length === 0 ? null : (
+                <ReplayControls
+                  className="picture-replay"
+                  strokes={strokes}
+                  date={view.day}
+                  shareText={`My sketch for Starvector, ${names.long(view.day)}.`}
+                  onReplay={() => setPlay((count) => count + 1)}
+                />
+              )}
             </figcaption>
           </figure>
         </div>
@@ -316,14 +340,17 @@ function Fold(props: {
  * none — never a "not stored" line that flickers before the load.
  */
 function SketchReplay(props: {
-  record: WireRecord | null;
+  /** The strokes of the stored sketch, or null with no stored copy. */
+  strokes: ReadonlyArray<ReplayStroke> | null;
+  /** The count of the plays that the reader asked for. */
+  play: number;
   loading: boolean;
   sent: boolean;
 }): React.JSX.Element | null {
   if (props.loading) {
     return null;
   }
-  if (props.record === null) {
+  if (props.strokes === null) {
     return (
       <p className="small picture-empty">
         {props.sent
@@ -332,7 +359,7 @@ function SketchReplay(props: {
       </p>
     );
   }
-  return <ReplayCanvas strokes={props.record.canvas_strokes} />;
+  return <AnimatedReplay strokes={props.strokes} play={props.play} />;
 }
 
 function ResultSummary(props: {

@@ -396,6 +396,11 @@ button.day-calendar-day:hover {
 .canvas-hint {
   margin: 0;
 }
+/* The replay of the result stands where the canvas was, with the edge
+   of the canvas, so the sketch does not move at the result. */
+.canvas-holder .replay-ground {
+  border: 1px solid var(--canvas-border);
+}
 .eraser-sizes {
   display: inline-flex;
   align-items: center;
@@ -667,17 +672,25 @@ button.day-calendar-day:hover {
   font-size: 20px;
 }
 /* The controls of the replay, below the sketch: play it again, and
-   save it as a GIF or a video (spec SS1 §6.1). */
-.sent-replay {
+   save it as a GIF or a video (spec SS1 §6.1). Each screen with a
+   replay has them. */
+.replay-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 6px;
-  margin-top: -6px;
 }
-.sent-replay .btn {
+.replay-controls .btn {
   gap: 6px;
   font-size: 15px;
+}
+.sent-replay {
+  margin-top: -6px;
+}
+/* At the result of an instant trial they are directly below the
+   replay, in the cell of the canvas. */
+.canvas-holder .replay-controls {
+  margin-top: 6px;
 }
 .sent-words {
   margin: 0;
@@ -1000,10 +1013,7 @@ button.day-calendar-day:hover {
   flex-direction: column;
   gap: 8px;
 }
-.trial-sketch .sketch-thumb {
-  width: 100%;
-  aspect-ratio: 1;
-  background: var(--canvas);
+.trial-sketch .replay-ground {
   border: 1px solid var(--canvas-border);
 }
 .trial-mark {

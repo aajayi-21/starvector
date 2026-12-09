@@ -700,6 +700,9 @@ Ruling 3.
   A guest sees the closed door of §8.
 - **The trial page** at `/t/<date>/<trial_id>`: the sketch adjacent to
   the photo, the trial score, the owner, the record line, and the check.
+  *Note, 2026-12-08 (owner instruction):* the sketch of the trial page
+  shows as a replay, with the controls that save it. The sketch of the
+  instant result does the same (spec SS1 §6.1).
 - **The mock world** of the web tests gets a guest and an instant trial.
 
 The screens follow the night-sky theme of today. The owner picks the

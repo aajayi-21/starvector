@@ -1,13 +1,21 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Api } from "../../src/api/client";
 import { makeMockApi } from "../../src/api/mock";
 import { ApiError } from "../../src/api/types";
+import * as replayExport from "../../src/share/replay-export";
+import * as share from "../../src/share/share";
+import * as replay from "../../src/sketch/replay";
+import { makeDayNames } from "../../src/ui/day-names";
 import { HARNESS_TODAY, renderAt } from "./harness";
 
 beforeEach(() => {
   window.localStorage.clear();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 const api = () => makeMockApi({ today: HARNESS_TODAY });
@@ -129,6 +137,73 @@ describe("the results screen", () => {
       ).toHaveLength(1),
     );
     expect(screen.queryByText(/isn't stored on this device/)).toBeNull();
+  });
+
+  it("has the controls of the replay below the sketch (spec SS1 §6.1)", async () => {
+    // The sketch of the results keeps the line of the drawing canvas.
+    const draw = vi.spyOn(replay, "drawReplayStrokes");
+    const strokes: ReadonlyArray<replay.ReplayStroke>[] = [];
+    vi.spyOn(replayExport, "renderReplayGif").mockImplementation(
+      async (given) => {
+        strokes.push(given);
+        return new Blob(["gif"], { type: "image/gif" });
+      },
+    );
+    const deliver = vi
+      .spyOn(share, "deliverShareImage")
+      .mockResolvedValue("saved");
+    const wired = api();
+    const view = await wired.getReveal();
+    const stored = await wired.getSubmission(view.day);
+    renderAt("/reveal", wired);
+    const again = await screen.findByRole("button", {
+      name: "Replay your sketch",
+    });
+    fireEvent.click(again);
+    expect((again as HTMLButtonElement).disabled).toBe(false);
+    expect(draw.mock.calls.length).toBeGreaterThan(0);
+    for (const call of draw.mock.calls) {
+      expect(call[4]).toBe(3);
+    }
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save the replay as a GIF" }),
+    );
+    await waitFor(() => expect(deliver).toHaveBeenCalledTimes(1));
+    // The stored strokes of the day: the points and the colors alone.
+    expect(strokes[0]).toEqual(
+      stored.record.canvas_strokes.map((stroke) =>
+        stroke.color === undefined
+          ? { points: stroke.points }
+          : { points: stroke.points, color: stroke.color },
+      ),
+    );
+    const [, card] = deliver.mock.calls[0] as [
+      Blob,
+      { fileName: string; shareText: string },
+    ];
+    expect(card.fileName).toBe(`starvector-replay-${view.day}.gif`);
+    // The words name the day, and hold no result.
+    expect(card.shareText).toBe(
+      `My sketch for Starvector, ${makeDayNames("22:00").long(view.day)}.`,
+    );
+    expect(card.shareText).not.toMatch(/%/);
+  });
+
+  it("has no controls of the replay with no stored sketch", async () => {
+    const wired = api();
+    const view = await wired.getReveal();
+    renderAt("/reveal", {
+      ...wired,
+      getSubmission: () =>
+        Promise.reject(new ApiError(404, undefined, "no submission")),
+    });
+    expect(view.trial).not.toBeNull();
+    expect(
+      await screen.findByText("Your sketch isn't stored on this device."),
+    ).toBeDefined();
+    expect(
+      screen.queryByRole("button", { name: "Replay your sketch" }),
+    ).toBeNull();
   });
 
   it("says results aren't in on the constant 404", async () => {

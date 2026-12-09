@@ -157,6 +157,36 @@ shows the sketch as a replay, and the player can save the replay.
   `web/src/sketch/replay-canvas.tsx`, `web/src/share/replay-export.ts`,
   and `web/src/ui/sketch-replay.tsx`.
 
+*Note, 2026-12-08 (owner instruction).* The replay and its controls
+also show on three result surfaces. On each one, the replay plays one
+time when the surface opens. The rule for a reader who asks for less
+movement is the same.
+
+- **The result of an instant trial** (spec IM1 §5.5). The replay shows
+  in the position of the canvas, and the controls show below it. The
+  strokes are those of the sketch on the device. A device with no
+  sketch of the trial shows no replay.
+- **The results of a day** (the `/reveal` screen), for each day with a
+  result. The controls show below `Your sketch`. The strokes come from
+  `GET /api/submission`, and the record of the device shows before that
+  answer comes. Thus this replay shows on a device that did not make
+  the send.
+- **The public trial page** (spec IM1 §10). The strokes are those of
+  the page data. The page is public, thus each reader has the controls,
+  and their names say `the sketch`. The words that go with a shared
+  file name no owner. A page with a withheld sketch has no replay, and
+  a trial of words alone has none. A share URL opens this page, thus
+  its line follows D7.
+- A sketch with no stroke gets no control on each of the three.
+- The file is the file of the sent view: the sketch on its ground and
+  nothing more. It is not the video of a trial of spec IM1 ruling 8,
+  which shows a result. That video stays a subsequent spec.
+- Each of the three surfaces shows after the result of its trial. No
+  `POST` and no new server path is in it. Thus I7 does not change.
+- The controls are one component, `ReplayControls` in
+  `web/src/ui/sketch-replay.tsx`. Each screen holds the count of the
+  plays, and puts the picture and the controls in its own layout.
+
 The constants of the replay. They are cosmetic values. The owner
 accepted the values of the plan on 2026-12-06. The build added two
 more, and the table marks them.

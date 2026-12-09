@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "../../src/api/client";
 import { makeMockApi } from "../../src/api/mock";
 import type { WireRecord } from "../../src/api/types";
+import * as replayExport from "../../src/share/replay-export";
+import * as share from "../../src/share/share";
+import * as replay from "../../src/sketch/replay";
 import { HARNESS_TODAY, renderAt } from "./harness";
 
 beforeEach(() => {
@@ -78,19 +81,53 @@ describe("the public page of an instant trial (spec IM1 §10)", () => {
   it("draws the sketch with the line of the drawing", async () => {
     // The page shows one sketch at about half its width. The line has
     // the share of the side that the scorer's render has: 3 on 512.
+    // The box of a picture is 300 px in this test environment.
+    const draw = vi.spyOn(replay, "drawReplayStrokes");
     const { api, paths } = await played();
     renderAt(paths[0] ?? "", api);
-    const picture = await screen.findByRole("img", {
-      name: "The sketch of ade",
-    });
-    const lines = Array.from(picture.querySelectorAll("polyline"));
-    expect(lines.length).toBeGreaterThan(0);
-    for (const line of lines) {
-      expect(Number(line.getAttribute("stroke-width"))).toBeCloseTo(
-        (100 * 3) / 512,
-        10,
-      );
+    await screen.findByRole("img", { name: "The sketch of ade" });
+    expect(draw.mock.calls.length).toBeGreaterThan(0);
+    for (const call of draw.mock.calls) {
+      expect(call[4]).toBeCloseTo((300 * 3) / 512, 10);
     }
+  });
+
+  it("replays the sketch, and saves the replay of the sketch alone", async () => {
+    const strokes: ReadonlyArray<replay.ReplayStroke>[] = [];
+    vi.spyOn(replayExport, "renderReplayGif").mockImplementation(
+      async (given) => {
+        strokes.push(given);
+        return new Blob(["gif"], { type: "image/gif" });
+      },
+    );
+    const deliver = vi
+      .spyOn(share, "deliverShareImage")
+      .mockResolvedValue("saved");
+    const { api, paths } = await played();
+    // The page is public: a reader with no session has the controls,
+    // and they say `the sketch`.
+    await api.signOut();
+    renderAt(paths[0] ?? "", api);
+    const again = await screen.findByRole("button", {
+      name: "Replay the sketch",
+    });
+    fireEvent.click(again);
+    expect((again as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save the replay as a GIF" }),
+    );
+    await waitFor(() => expect(deliver).toHaveBeenCalledTimes(1));
+    // The points alone: no group of the send.
+    expect(strokes[0]).toEqual(
+      SKETCH.canvas_strokes.map((stroke) => ({ points: stroke.points })),
+    );
+    const [, card] = deliver.mock.calls[0] as [
+      Blob,
+      { fileName: string; shareText: string },
+    ];
+    expect(card.fileName).toBe(`starvector-replay-${HARNESS_TODAY}.gif`);
+    // No word of the send, no owner, and no result.
+    expect(card.shareText).toBe("A sketch from a Starvector instant trial.");
   });
 
   it("shows the sketch alone, and says how many typed lines it leaves out", async () => {
@@ -132,6 +169,13 @@ describe("the public page of an instant trial (spec IM1 §10)", () => {
       await screen.findByText("This trial was sent with words only."),
     ).toBeDefined();
     expect(screen.queryByRole("img", { name: /The sketch of/ })).toBeNull();
+    // No sketch, thus no replay.
+    expect(
+      screen.queryByRole("button", { name: "Replay the sketch" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Save the replay as a GIF" }),
+    ).toBeNull();
   });
 
   it("names a guest as a guest, and not by its identifier", async () => {

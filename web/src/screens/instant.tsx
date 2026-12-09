@@ -12,12 +12,14 @@
  *
  * The sketch saves on this device with the trial as its key. It stays
  * through the wait and the result, so a reload shows it again, and it
- * goes when the player starts the next trial.
+ * goes when the player starts the next trial. At the result the sketch
+ * draws itself again, and the player can save that replay (spec SS1
+ * §6.1).
  */
 
 import { Plus } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useApi } from "../api/client";
 import type {
@@ -54,6 +56,7 @@ import {
   serialize,
   undo,
 } from "../sketch/core";
+import { AnimatedReplay } from "../sketch/replay-canvas";
 import { ChanceMeter } from "../ui/chance-meter";
 import { DayCode } from "../ui/code-cells";
 import { chanceLine, ordinal, percentBeaten } from "../ui/format";
@@ -66,6 +69,7 @@ import {
   PlayMessage,
   PlayRow,
 } from "../ui/play-switch";
+import { ReplayControls, replayStrokes } from "../ui/sketch-replay";
 import { Credit, WordMatches } from "./reveal";
 
 /** The pause between two reads of a trial that waits for its pulse. */
@@ -340,6 +344,35 @@ function InstantWorkspace(props: {
     }
   }, [result, onSettled]);
 
+  // The replay of the result (spec SS1 §6.1). The strokes are those of
+  // the sketch on this device: a device that did not make the send has
+  // none, and shows no replay.
+  const [play, setPlay] = useState(0);
+  const replayOf = useMemo(
+    () => replayStrokes(serialize(doc, [], "").canvas_strokes),
+    [doc],
+  );
+  const replay =
+    result === null || replayOf.length === 0
+      ? undefined
+      : {
+          picture: (
+            <AnimatedReplay
+              strokes={replayOf}
+              play={play}
+              label="Your sketch"
+            />
+          ),
+          controls: (
+            <ReplayControls
+              strokes={replayOf}
+              date={trial.date}
+              shareText="My sketch for a Starvector instant trial."
+              onReplay={() => setPlay((count) => count + 1)}
+            />
+          ),
+        };
+
   const onCommitStroke = (points: Point[]) => {
     const id = nextStrokeId.current;
     nextStrokeId.current += 1;
@@ -471,6 +504,7 @@ function InstantWorkspace(props: {
             ? "Your sketch is on the device you sent it from."
             : "Sketch and describe what comes to mind for this code, then send."
         }
+        replay={replay}
       />
 
       <aside className="side-cell" aria-label="Instant trial">
