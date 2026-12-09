@@ -38,7 +38,7 @@
       "element": 0.5,
       "outline": 0.5
     },
-    "fit_record": "validation/records/fit-prod-wit-43b3ca6a.json"
+    "fit_record": "validation/records/fit-prod-wit-mean-bd9c42c6.json"
   },
   "commonness": {
     "dataset": {

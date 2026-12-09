@@ -2,8 +2,10 @@
 
 **Status:** ruled on 2026-12-08 (§11). Built on the branch
 `feat/commonness-correction` (§12). The owner adopted the rule of the
-mean alone, `image-mean-v1` (O9, §12.9). Its fit record waits for the
-verdict of the owner (O5, §12.11).
+mean alone, `image-mean-v1` (O9, §12.9). Its fit record has the
+verdict `pass` of the owner, and the owner froze the weights (O5,
+§12.11). The branch waits for its merge and the deployment of
+`deploy/README.md` §11.
 **Phase:** after the production cutover. Layer 5 is in the tier that
 changes rarely, and `CLAUDE.md` §5 tells that its formula is fixed. This
 spec proposes a change of that formula, thus each part of it needs a
@@ -516,8 +518,8 @@ Spec R1 §5 gets a dated note.
 
 ### 12.11 The fit and the gates of the rule of O9
 
-Each run read the provider cache alone and sent nothing, and each
-record has its verdict field open.
+Each run read the provider cache alone and sent nothing. The verdict
+field of each record other than the fit record is open.
 
 - **The fit (O5).** `fit-prod-wit-mean-bd9c42c6.json`, with the fit
   config `configs/fit/prod-wit-mean.json`: `configs/fit/prod-wit.json`
@@ -527,8 +529,10 @@ record has its verdict field open.
   cut, the best mix is element 0.50 and outline 0.50, at 0.906435: the
   frozen weights of today. The scoring hash of
   `configs/scoring/prod-wit-mixed-mean.json` thus stays `fb8b7923`.
-  The config names the fit record of 2026-11-13 until the verdict of
-  the owner on the new record.
+  **Verdict of the owner, 2026-12-08: `pass`.** The weights freeze at
+  element 0.50 and outline 0.50. The two configs of the rule of O9 name
+  the new fit record, and the verdict fields of that record hold the
+  verdict.
 
   | Fit record | Winner | Fit trials | Holdout trials | Element 0.50, outline 0.50 |
   |---|---|---|---|---|

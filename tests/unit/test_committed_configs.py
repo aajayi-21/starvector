@@ -85,6 +85,24 @@ def test_the_frozen_production_configs_hold_the_fit_table() -> None:
         assert not config.report.dev_only
 
 
+def test_the_cc1_production_configs_hold_the_refit_table() -> None:
+    # Spec CC1 rulings O5 and O9: the rule of the mean alone, and the
+    # new fit with no placement channel. It gives the table of the
+    # 2026-11-13 freeze again, with the label of the new fit record.
+    for name in ("prod-wit-mixed-mean", "prod-wit-photo-inst-sym-mean"):
+        config = load_scoring_config(Path(f"configs/scoring/{name}.json"))
+        assert config.commonness.correction_rule == "image-mean-v1"
+        assert dict(config.fusion.weights) == {"element": 0.5,
+                                               "outline": 0.5}
+        assert config.fusion.fit_record \
+            == "validation/records/fit-prod-wit-mean-bd9c42c6.json"
+        assert config.input.preparation_record.endswith("fff3dddd.json")
+        assert not config.report.dev_only
+    record = json.loads(Path(
+        "validation/records/fit-prod-wit-mean-bd9c42c6.json").read_text())
+    assert (record["verdict"], record["reviewer"]) == ("pass", "ade")
+
+
 def test_the_production_source_b_config_keeps_the_candidate_table() -> None:
     # The fit record and the V4 record name the scoring hash of this
     # table, thus the freeze does not change the file.

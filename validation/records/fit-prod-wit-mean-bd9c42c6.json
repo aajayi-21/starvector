@@ -3002,7 +3002,7 @@
       }
     ]
   },
-  "date": "",
+  "date": "2026-12-08",
   "dev_only": false,
   "endpoint": false,
   "fit_config_hash": "bd9c42c6a3a3ab7d3bab7f9f04468d6f8fc100bded44fad126a5990936485b5a",
@@ -3013,13 +3013,13 @@
   "holdout_objective": 0.900209,
   "holdout_pair_count": 150,
   "index_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
-  "notes": "",
+  "notes": "Refit of spec CC1 ruling O5 for the rule image-mean-v1 (ruling O9) on the first production pool (1,393 images), cache-only. Winner element 0.45, outline 0.50, placement 0.05 at objective 0.906462 on the fit trials and 0.900209 on the holdout trials, not an endpoint. The best mix with no placement weight (element 0.50, outline 0.50) is 0.000027 below the winner on the fit trials. The placement channel stays cut for this lineage (owner ruling 2026-11-13): the V4 record v4-prod-wit-mean-06b0ac3e gives an ablation cost of -0.000054 on the holdout trials against the 0.01 line, and its refit with no placement is element 0.5, outline 0.5. Owner verdict of 2026-12-08: pass, and the frozen table is element 0.5, outline 0.5, the table of the 2026-11-13 freeze, thus the scoring hash does not move.",
   "objective_basis": "mixed",
   "placement_alive": true,
   "placement_signal": 0.945235,
   "placement_signal_line": 0.65,
   "preparation_version_id": "fff3ddddfb21b77b4bd43ecb31ace0d0d55a5119e02425653bf64964d88fb182",
-  "reviewer": "",
+  "reviewer": "ade",
   "scoring_config_hash": "fb8b79233209ffc2624977a4ebae6856fce48cd1280abdb63d6c741e57e52d2e",
   "synthetic_count": 300,
   "synthetic_refused": {
@@ -3030,7 +3030,7 @@
   "tag": "prod-wit-mean",
   "union_index_id": "df80135195bc36b7bb5cc9092d7cb23e38179d6e48469da49e6c15b9726088d2",
   "v1_pair_count": 200,
-  "verdict": "pending",
+  "verdict": "pass",
   "winner": {
     "objective": 0.906462,
     "readable_trials": {
