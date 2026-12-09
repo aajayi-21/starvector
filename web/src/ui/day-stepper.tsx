@@ -1,28 +1,20 @@
 /**
- * The days of the Play place, in a row (owner design of 2026-11-21):
- * today is the last day, and each earlier day opens its results. The
- * arrow steps back one day; the date opens a calendar, and a press on
- * a day goes there. The row stands on the daily challenge view.
+ * The calendar of a row of days: a month of days in a dialog, and the
+ * rule that closes it. The leaderboard has the row (screens/
+ * leaderboard.tsx).
  *
- * Until spec IM1 an earlier day was practice on that day's photo. The
- * instant trial replaced practice (owner ruling of 2026-11-24), and an
- * earlier day is now `/reveal?day=…`.
+ * The Play screen had a row of days here until 2026-12-08. An earlier
+ * day cannot be played (spec IM1 §15), and the row opened the results
+ * of that day, so the owner ruled that the row goes (spec IM1 §24).
  *
- * The day in play has no calendar date (ui/day-names.ts): it reads
- * "Today". An earlier day reads as the local date on which it started,
- * and the calendar puts it on that date. Only days that are over are in
- * the calendar, with the day in play: the list is the server's list of
- * revealed days.
+ * An earlier day reads as the local date on which it started
+ * (ui/day-names.ts), and the calendar puts it on that date.
  */
 
-import { CalendarBlank, CaretLeft, CaretRight } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useState } from "react";
+import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
 
-import { useApi } from "../api/client";
-import type { CalendarDate, DayNames } from "./day-names";
-import { useDayNames } from "./day-names";
+import type { CalendarDate } from "./day-names";
 import {
   compareMonths,
   dateKey,
@@ -45,25 +37,6 @@ export interface CalendarDay {
   day: string | null;
   date: CalendarDate;
   name: string;
-}
-
-function calendarDays(
-  revealed: ReadonlyArray<string>,
-  today: string | undefined,
-  names: DayNames,
-): Map<string, CalendarDay> {
-  const found = new Map<string, CalendarDay>();
-  for (const day of revealed) {
-    const date = names.calendarDate(day);
-    if (date !== null) {
-      found.set(dateKey(date), { day, date, name: names.long(day) });
-    }
-  }
-  const date = today === undefined ? null : names.calendarDate(today);
-  if (date !== null) {
-    found.set(dateKey(date), { day: null, date, name: "Today" });
-  }
-  return found;
 }
 
 /**
@@ -207,108 +180,4 @@ export function useCalendarClose(
       document.removeEventListener("keydown", onKey);
     };
   }, [open, setOpen, frame, opener]);
-}
-
-export function DayStepper(): React.JSX.Element {
-  const api = useApi();
-  const navigate = useNavigate();
-  const names = useDayNames();
-  // The stepper stands in views that show a failed read ("No day is open
-  // right now"). It must not ask again when it mounts: a new read would
-  // put the screen back to loading, which takes the stepper away, and
-  // the two would go round. The screen's own read keeps the day fresh.
-  const today = useQuery({
-    queryKey: ["day"],
-    queryFn: () => api.getDay(),
-    retryOnMount: false,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-  });
-  // The key and the request of the leaderboard: one read serves both.
-  const revealed = useQuery({
-    queryKey: ["revealed-days"],
-    queryFn: () => api.getRevealedDays(),
-    retryOnMount: false,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-  });
-  const [open, setOpen] = useState(false);
-  const frame = useRef<HTMLDivElement | null>(null);
-  const dateButton = useRef<HTMLButtonElement | null>(null);
-  const calendarId = useId();
-
-  // The newest day first, as the server sends them.
-  const earlier = (revealed.data?.days ?? []).map((row) => row.day);
-  const before = earlier[0];
-
-  const go = (day: string | null): void => {
-    setOpen(false);
-    if (day !== null) {
-      void navigate({ to: "/reveal", search: { day } });
-    }
-  };
-
-  useCalendarClose(open, setOpen, frame, dateButton);
-
-  const todayLabel = today.data?.day;
-  const days = calendarDays(earlier, todayLabel, names);
-  const shownDate =
-    todayLabel === undefined ? null : names.calendarDate(todayLabel);
-  const fallback = before === undefined ? null : names.calendarDate(before);
-  const startDate = shownDate ?? fallback;
-
-  return (
-    <div className="day-stepper" ref={frame}>
-      <button
-        type="button"
-        className="btn btn-secondary day-step"
-        aria-label="The day before"
-        disabled={before === undefined}
-        onClick={() => {
-          if (before !== undefined) {
-            go(before);
-          }
-        }}
-      >
-        <CaretLeft size={18} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        ref={dateButton}
-        className="day-date"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? calendarId : undefined}
-        disabled={startDate === null}
-        onClick={() => setOpen((old) => !old)}
-      >
-        <span>
-          <strong>Today</strong>
-        </span>
-        <CalendarBlank size={16} aria-hidden="true" />
-      </button>
-      {open && startDate !== null ? (
-        <div id={calendarId}>
-          <Calendar
-            days={days}
-            shown={shownDate === null ? null : dateKey(shownDate)}
-            start={monthOf(startDate)}
-            note="An earlier day shows its results."
-            onPick={go}
-            onSurprise={
-              earlier.length === 0
-                ? undefined
-                : () => {
-                    const picked =
-                      earlier[Math.floor(Math.random() * earlier.length)];
-                    if (picked !== undefined) {
-                      go(picked);
-                    }
-                  }
-            }
-          />
-        </div>
-      ) : null}
-    </div>
-  );
 }

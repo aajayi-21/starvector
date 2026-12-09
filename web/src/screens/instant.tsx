@@ -59,7 +59,13 @@ import { DayCode } from "../ui/code-cells";
 import { chanceLine, ordinal, percentBeaten } from "../ui/format";
 import { useGuestGate } from "../ui/guest-gate-context";
 import { RecordLine } from "../ui/instant-record";
-import { PlayFrame, PlayHow, PlayMessage, PlaySwitch } from "../ui/play-switch";
+import {
+  PlayFrame,
+  PlayHead,
+  PlayHow,
+  PlayMessage,
+  PlayRow,
+} from "../ui/play-switch";
 import { Credit, WordMatches } from "./reveal";
 
 /** The pause between two reads of a trial that waits for its pulse. */
@@ -100,16 +106,18 @@ function InstantPlace(): React.JSX.Element {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["instant"] }),
   });
 
+  // Each view below draws the frame of Play, so the switch keeps its
+  // place from the first paint (owner ruling of 2026-12-07).
   if (view.isPending) {
     return (
-      <p className="subtle" aria-busy="true">
-        Loading…
-      </p>
+      <PlayMessage title="Instant trial" titleHidden view="instant" busy>
+        <p className="subtle">Loading…</p>
+      </PlayMessage>
     );
   }
   if (view.isError || view.data === undefined) {
     return (
-      <PlayMessage title="Instant trial" view="instant">
+      <PlayMessage title="Instant trial" view="instant" reading>
         {isRefusal(view.error) ? (
           <p className="muted">Instant trials are not open on this server.</p>
         ) : (
@@ -126,7 +134,7 @@ function InstantPlace(): React.JSX.Element {
   // the notice screen of the shell (spec R1 §3).
   if (data.needs_agreement && data.kind === "guest") {
     return (
-      <PlayMessage title="Before you play" view="instant">
+      <PlayMessage title="Before you play" view="instant" reading>
         <NoticeText />
         <div>
           <button
@@ -175,37 +183,54 @@ function InstantPlace(): React.JSX.Element {
           clearInstantDraft();
           setLeft(shown.trial_id);
           setFocus(null);
+          // The result is taller than the view of a new trial: the
+          // new trial starts at the top, with the switch in its place.
+          document.documentElement.scrollTop = 0;
         }}
       />
     );
   }
 
+  // Before a trial: `Get a code` stands in the drawing area, where the
+  // canvas comes, and the side has the place of the code. No canvas,
+  // no draft, and no read of a trial is here, because no trial is.
+  const leftLine = `${data.left_today} of ${data.day_cap} left today`;
   return (
-    <PlayMessage title="Instant trial" view="instant">
-      <p className="muted">
-        Sketch and describe what comes to mind for a code. A few seconds after
-        you send, a photo is picked at random, and you see it and how close you
-        came.
-      </p>
+    <PlayMessage
+      title="Instant trial"
+      titleHidden
+      view="instant"
+      fact={leftLine}
+      note={data.left_today > 0 ? "Your code appears here." : undefined}
+      side={
+        <>
+          <p className="muted">
+            Sketch and describe what comes to mind for a code. A few seconds
+            after you send, a photo is picked at random, and you see it and how
+            close you came.
+          </p>
+          <RecordLine record={data.record} />
+        </>
+      }
+      foot={data.kind === "guest" ? <GuestInvitation /> : undefined}
+    >
       {data.left_today > 0 ? (
         <>
-          <p>
-            <strong>{data.left_today}</strong> of {data.day_cap} left today.
+          <p className="stage-lead">A new code, a new photo</p>
+          <button
+            type="button"
+            className="btn btn-primary btn-large"
+            disabled={start.isPending}
+            onClick={() => start.mutate()}
+          >
+            Get a code
+          </button>
+          <p className="subtle tiny">
             Every trial is saved and public, and none can be removed.
           </p>
-          <div>
-            <button
-              type="button"
-              className="btn btn-primary btn-large"
-              disabled={start.isPending}
-              onClick={() => start.mutate()}
-            >
-              Get a code
-            </button>
-          </div>
         </>
       ) : (
-        <p role="status">
+        <p className="stage-lead" role="status">
           That's all {data.day_cap} instant trials for today. More open at
           midnight UTC.
         </p>
@@ -215,8 +240,6 @@ function InstantPlace(): React.JSX.Element {
           {friendlyMessage(start.error)}
         </div>
       ) : null}
-      <RecordLine record={data.record} />
-      {data.kind === "guest" ? <GuestInvitation /> : null}
     </PlayMessage>
   );
 }
@@ -396,17 +419,19 @@ function InstantWorkspace(props: {
 
   return (
     <div className={result === null ? "workspace" : "workspace has-result"}>
-      <section className="play-day" aria-label="Instant trial">
-        <PlaySwitch view="instant" />
+      <PlayHead view="instant" label="Instant trial">
+        <PlayRow mode="Instant trial">
+          {props.view.left_today} of {props.view.day_cap} left today
+        </PlayRow>
         <DayCode code={trial.trial_code} />
         <div className="play-day-meta">
+          {/* Before the send the line has no words and keeps its
+              height: the bar of the send says the rule of one send. */}
           <p className="muted">
-            {sent
-              ? "Sent. One send for each code."
-              : `Instant trial. ${props.view.left_today} of ${props.view.day_cap} left today.`}
+            {sent ? "Sent. One send for each code." : "\u00a0"}
           </p>
         </div>
-      </section>
+      </PlayHead>
 
       <CanvasPanel
         doc={doc}

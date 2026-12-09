@@ -342,3 +342,106 @@ describe("guest play", () => {
     ).toBeDefined();
   });
 });
+
+/**
+ * The frame of Play (owner ruling of 2026-12-07, spec IM1 §16): each
+ * view with the switch draws one grid, so the switch has one place.
+ * Before a trial, `Get a code` is in the drawing area. jsdom has no
+ * layout: the positions are checked end to end (e2e/02-instant).
+ */
+describe("the frame of the instant trial", () => {
+  const modes = () => screen.queryByRole("navigation", { name: "Play modes" });
+
+  it("puts Get a code in the drawing area, with no canvas before a code", async () => {
+    renderAt("/instant", quick());
+    const get = await screen.findByRole("button", { name: "Get a code" });
+    const plate = screen.getByTestId("stage-plate");
+    expect(plate.contains(get)).toBe(true);
+    expect(plate.classList.contains("canvas-panel")).toBe(true);
+    expect(screen.queryByTestId("sketch-canvas")).toBeNull();
+    // The switch and the place of the code are in the head of the side.
+    const head = modes()?.closest(".play-day");
+    expect(head?.querySelector(".day-code.is-empty")).not.toBeNull();
+    expect(screen.getByText("Your code appears here.")).toBeDefined();
+
+    fireEvent.click(get);
+    await screen.findByRole("button", { name: "Send" });
+    expect(screen.getByTestId("sketch-canvas")).toBeDefined();
+    expect(screen.queryByTestId("stage-plate")).toBeNull();
+    // The same head has the switch and the code now.
+    const after = modes()?.closest(".play-day");
+    expect(after?.querySelector(".day-code.is-empty")).toBeNull();
+    expect(after?.querySelector(".day-code")).not.toBeNull();
+  });
+
+  it("has the switch while the first read is on its way", async () => {
+    const base = quick();
+    const api: Api = { ...base, getInstant: () => new Promise(() => {}) };
+    renderAt("/instant", api);
+    expect(await screen.findByText("Loading…")).toBeDefined();
+    await waitFor(() => expect(modes()).not.toBeNull());
+    expect(screen.getByTestId("stage-plate").getAttribute("aria-busy")).toBe(
+      "true",
+    );
+  });
+
+  it("has the switch and the plate when the day's trials are used", async () => {
+    const base = quick();
+    const api: Api = {
+      ...base,
+      getInstant: async () => ({
+        ...(await base.getInstant()),
+        sent_today: 20,
+        left_today: 0,
+      }),
+    };
+    renderAt("/instant", api);
+    const status = await screen.findByRole("status");
+    expect(screen.getByTestId("stage-plate").contains(status)).toBe(true);
+    expect(modes()).not.toBeNull();
+    expect(screen.queryByText("Your code appears here.")).toBeNull();
+  });
+
+  it("has the switch on the agreement of a guest and on the closed door", async () => {
+    const base = quick({ signedIn: false, guest: true });
+    const api: Api = {
+      ...base,
+      getInstant: async () => ({
+        ...(await base.getInstant()),
+        needs_agreement: true,
+      }),
+    };
+    const view = renderAt("/instant", api);
+    const heading = await view.findByRole("heading", {
+      name: "Before you play",
+    });
+    expect(view.getByTestId("stage-plate").contains(heading)).toBe(true);
+    expect(
+      view.queryByRole("navigation", { name: "Play modes" }),
+    ).not.toBeNull();
+    view.unmount();
+
+    renderAt("/today", quick({ signedIn: false, guest: true }));
+    const door = await screen.findByRole("heading", {
+      name: "Daily challenge",
+    });
+    expect(screen.getByTestId("stage-plate").contains(door)).toBe(true);
+    expect(modes()).not.toBeNull();
+    // The door has the row of the mode, with no fact of a day.
+    expect(document.querySelector(".play-day .play-row")?.textContent).toBe(
+      "Daily challenge",
+    );
+  });
+
+  it("keeps the columns of the grid after a result", async () => {
+    const { container } = renderAt("/instant", quick());
+    await getCode();
+    drawOnCanvas(container);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByRole("button", { name: "Again" });
+    // The photo is in the side, with the result.
+    const side = container.querySelector(".side-cell");
+    expect(side?.querySelector(".instant-photo")).not.toBeNull();
+    expect(modes()?.closest(".play-day")).not.toBeNull();
+  });
+});

@@ -52,7 +52,7 @@ import { LogoMark } from "./ui/logo";
 import { TabBar, TopBar } from "./ui/nav";
 import { OfflineBanner } from "./ui/offline-banner";
 import { OperatorCodeNotice } from "./ui/operator-code-notice";
-import { PlayFrame, PlayHow, PlaySwitch } from "./ui/play-switch";
+import { PlayFrame, PlayMessage } from "./ui/play-switch";
 import type { HistorySearch } from "./ui/results-filter";
 import { BLEED_PATHS, isPublicPath, NO_FOOTER_PATHS } from "./ui/site-links";
 
@@ -92,12 +92,7 @@ function PublicShell(props: { signedOut: boolean }): React.JSX.Element {
 function ClosedDoor(props: { onGate: () => void }): React.JSX.Element {
   return (
     <PlayFrame>
-      <div className="play-head">
-        <PlaySwitch view="today" />
-        <PlayHow />
-      </div>
-      <section className="play-message">
-        <h1>Daily challenge</h1>
+      <PlayMessage title="Daily challenge" view="today" reading>
         <p className="muted">
           One shared photo each day, one send, and a leaderboard. The photo is
           picked after the day closes. The daily challenge needs an account.
@@ -112,7 +107,7 @@ function ClosedDoor(props: { onGate: () => void }): React.JSX.Element {
           </button>
         </div>
         <p className="subtle tiny">Your instant trials come with you.</p>
-      </section>
+      </PlayMessage>
     </PlayFrame>
   );
 }

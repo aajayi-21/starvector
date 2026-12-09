@@ -70,7 +70,6 @@ import {
 import { DayCode } from "../ui/code-cells";
 import { useRemaining } from "../ui/countdown";
 import { useDayNames } from "../ui/day-names";
-import { DayStepper } from "../ui/day-stepper";
 import {
   formatCloseAt,
   formatCloseClock,
@@ -78,7 +77,13 @@ import {
   formatRemaining,
 } from "../ui/format";
 import { isPostClose } from "../ui/pick-copy";
-import { PlayFrame, PlayHow, PlayMessage, PlaySwitch } from "../ui/play-switch";
+import {
+  PlayFrame,
+  PlayHead,
+  PlayHow,
+  PlayMessage,
+  PlayRow,
+} from "../ui/play-switch";
 import { SendCount } from "../ui/send-count";
 import { ShareSketchButton } from "../ui/share-button";
 import { SketchReplay } from "../ui/sketch-replay";
@@ -123,17 +128,19 @@ export function TodayScreen(): React.JSX.Element {
 function TodayView(): React.JSX.Element {
   const day = useDayQuery();
 
+  // Each view below draws the frame of Play, so the switch keeps its
+  // place from the first paint (owner ruling of 2026-12-07).
   if (day.isPending) {
     return (
-      <p className="subtle" aria-busy="true">
-        Loading today…
-      </p>
+      <PlayMessage title="Daily challenge" titleHidden view="today" busy>
+        <p className="subtle">Loading today…</p>
+      </PlayMessage>
     );
   }
   if (day.isError || day.data === undefined) {
     if (!isRefusal(day.error)) {
       return (
-        <PlayMessage title="Today" view="today">
+        <PlayMessage title="Today" view="today" reading>
           <div className="notice notice-bad" role="alert">
             {friendlyMessage(day.error)}
           </div>
@@ -141,7 +148,7 @@ function TodayView(): React.JSX.Element {
       );
     }
     return (
-      <PlayMessage title="No day is open right now" view="today">
+      <PlayMessage title="No day is open right now" view="today" reading>
         <p className="muted">
           The next day starts soon. Meanwhile, you can play an instant trial.
         </p>
@@ -163,7 +170,12 @@ function TodayView(): React.JSX.Element {
   if (view.status === "closing" || view.status === "closed") {
     const unsent = readDraft(view.day);
     return (
-      <PlayMessage title="Today has closed" view="today">
+      <PlayMessage
+        title="Today has closed"
+        view="today"
+        code={view.trial_code}
+        reading
+      >
         <p className="muted">
           Results are being worked out. The photo appears here in a few minutes,
           and this page updates by itself.
@@ -196,8 +208,8 @@ function closeLine(day: DayView, remaining: number | null): string | null {
 }
 
 /**
- * The day of the open view, at the head of the side: the days to step
- * through, the code as large type, the close, and the count of sends.
+ * The day of the open view, at the head of the side: the row of the
+ * mode, the code as large type, the close, and the count of sends.
  * The day in play has no calendar date (ui/day-names.ts): the close
  * says when it ends. A day with no close time shows the date of its
  * label.
@@ -208,9 +220,8 @@ function PlayDay(props: { view: DayView }): React.JSX.Element {
   const names = useDayNames();
   const close = closeLine(view, remaining);
   return (
-    <section className="play-day" aria-label="Today">
-      <PlaySwitch view="today" />
-      <DayStepper />
+    <PlayHead view="today" label="Today">
+      <PlayRow mode="Daily challenge">Today</PlayRow>
       <DayCode code={view.trial_code} />
       <div className="play-day-meta">
         {close === null ? (
@@ -224,7 +235,7 @@ function PlayDay(props: { view: DayView }): React.JSX.Element {
           testId="play-brief-count"
         />
       </div>
-    </section>
+    </PlayHead>
   );
 }
 

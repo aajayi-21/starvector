@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-import { blockExternalHosts, drawStroke, signIn } from "./helpers";
+import {
+  blockExternalHosts,
+  centreInside,
+  drawStroke,
+  expectSamePlace,
+  placeOf,
+  signIn,
+} from "./helpers";
 
 // Spec IM1: the instant trial against the real server, with the fake
 // beacon and the loop that gives each send its result.
@@ -19,10 +26,20 @@ test("an account plays an instant trial and sees the photo", async ({
     modes.getByRole("link", { name: "Instant trial" }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.getByText(/of 20 left today/)).toBeVisible();
-  await page.getByRole("button", { name: "Get a code" }).click();
+  // Before a code, `Get a code` is in the drawing area, and the switch
+  // has the place that it keeps (owner ruling of 2026-12-07).
+  const get = page.getByRole("button", { name: "Get a code" });
+  const switchPlace = await placeOf(modes);
+  const getPlace = await placeOf(get);
+  await expect(page.getByTestId("sketch-canvas")).toHaveCount(0);
+  await get.click();
 
   const send = page.getByRole("button", { name: "Send", exact: true });
   await expect(send).toBeDisabled();
+  expectSamePlace(await placeOf(modes), switchPlace);
+  expect(
+    centreInside(getPlace, await placeOf(page.getByTestId("sketch-canvas"))),
+  ).toBe(true);
   // The intake gate wants two or more strokes in a drawing.
   await drawStroke(page, [0.3, 0.6], [0.7, 0.4]);
   await drawStroke(page, [0.4, 0.3], [0.6, 0.7]);
@@ -47,6 +64,8 @@ test("an account plays an instant trial and sees the photo", async ({
   await expect(page.getByText(RESULT)).toBeVisible({ timeout: 60_000 });
   await imageLoaded;
   await expect(page.getByText("How this photo was picked")).toBeVisible();
+  // The result changes no column: the photo is in the side.
+  expectSamePlace(await placeOf(modes), switchPlace);
   const report = page.locator("section").filter({ hasText: "What connected" });
   await expect(
     report.getByText("tall vertical structure", { exact: true }),
@@ -56,6 +75,7 @@ test("an account plays an instant trial and sees the photo", async ({
   await page.getByRole("button", { name: "Again" }).click();
   await expect(page.getByText(/Your record: 1 trial/)).toBeVisible();
   await expect(page.getByText(/^19 of 20 left today/)).toBeVisible();
+  expectSamePlace(await placeOf(modes), switchPlace);
 });
 
 test("a guest plays with no account, then makes one and keeps the trial", async ({
@@ -74,6 +94,11 @@ test("a guest plays with no account, then makes one and keeps the trial", async 
   await agree.click();
   await expect(page.getByText("Playing as a guest")).toBeVisible();
   await expect(page.getByText(/of 5 left today/)).toBeVisible();
+  const guestModes = page.getByRole("navigation", {
+    name: "Play modes",
+    exact: true,
+  });
+  const guestPlace = await placeOf(guestModes);
 
   // A guest gets the constant 401 on a daily path.
   expect((await page.request.get("/api/day")).status()).toBe(401);
@@ -94,6 +119,8 @@ test("a guest plays with no account, then makes one and keeps the trial", async 
   await expect(
     page.getByRole("heading", { name: "Daily challenge" }),
   ).toBeVisible();
+  // The closed door has the switch where the instant trial has it.
+  expectSamePlace(await placeOf(guestModes), guestPlace);
   await page
     .getByRole("button", { name: "Make an account", exact: true })
     .click();

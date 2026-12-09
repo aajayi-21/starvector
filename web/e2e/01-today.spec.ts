@@ -2,7 +2,14 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
-import { blockExternalHosts, canvasPoint, drawStroke, signIn } from "./helpers";
+import {
+  blockExternalHosts,
+  canvasPoint,
+  drawStroke,
+  expectSamePlace,
+  placeOf,
+  signIn,
+} from "./helpers";
 
 /**
  * The width and the height of a JPEG, from its start-of-frame segment.
@@ -68,6 +75,32 @@ test("the daily flow: draw, label, send, lock", async ({ page }) => {
   expect(started.request().postData()).toBeNull();
   expect(started.status()).toBe(200);
   expect(await started.json()).toEqual({ ok: true });
+
+  // The switch between the two modes has one place on the screen (owner
+  // ruling of 2026-12-07, spec IM1 §16): from the open day to the
+  // instant trial before a code, and back, on a wide window and on a
+  // phone. No code is taken here, so the instant record does not change.
+  const modes = page.getByRole("navigation", {
+    name: "Play modes",
+    exact: true,
+  });
+  const dayCode = page.getByRole("img", { name: /^Code( \S){6}$/ });
+  for (const size of [null, { width: 390, height: 844 }]) {
+    if (size !== null) {
+      await page.setViewportSize(size);
+    }
+    const onDaily = await placeOf(modes);
+    await modes.getByRole("link", { name: "Instant trial" }).click();
+    await expect(
+      page.getByRole("button", { name: "Get a code" }),
+    ).toBeVisible();
+    expectSamePlace(await placeOf(modes), onDaily);
+    await modes.getByRole("link", { name: "Daily challenge" }).click();
+    await expect(dayCode).toBeVisible();
+    expectSamePlace(await placeOf(modes), onDaily);
+  }
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await expect(dayCode).toBeVisible();
 
   // The fixture config sets the close time — the day view carries
   // the computed timestamp while open (spec S2 B1, spec BR1 §3).

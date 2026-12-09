@@ -332,16 +332,27 @@ describe("the Studio layout", () => {
     expect(screen.getByRole("button", { name: "Notes (added)" })).toBeDefined();
   });
 
-  it("steps back from today to the results of the day before", async () => {
-    renderAt("/today");
+  it("has no row of days and no calendar, and reads no list of days", async () => {
+    // Owner ruling of 2026-12-08 (spec IM1 §24): an earlier day cannot
+    // be played, so Play has no way to an earlier day.
+    const base = makeMockApi({ today: HARNESS_TODAY });
+    let reads = 0;
+    const api: Api = {
+      ...base,
+      getRevealedDays: () => {
+        reads += 1;
+        return base.getRevealedDays();
+      },
+    };
+    const { container } = renderAt("/today", api);
     await screen.findByText(REVIEW);
-    // The step back is ready when the list of earlier days is in.
-    const before = screen.getByLabelText("The day before") as HTMLButtonElement;
-    await waitFor(() => expect(before.disabled).toBe(false));
-    fireEvent.click(before);
-    expect(
-      await screen.findByText(/You beat \d+% of the photos/),
-    ).toBeDefined();
+    expect(screen.queryByLabelText("The day before")).toBeNull();
+    expect(container.querySelector(".day-stepper")).toBeNull();
+    expect(container.querySelector("[aria-haspopup='dialog']")).toBeNull();
+    // The row under the switch has the mode and the day in play.
+    const row = container.querySelector(".play-day .play-row");
+    expect(row?.textContent).toBe("Daily challengeToday");
+    expect(reads).toBe(0);
   });
 
   it("has the switch between the two modes of Play", async () => {
@@ -1022,5 +1033,60 @@ describe("the start report (spec R1 §4)", () => {
     expect(sent[0]?.impressions).toEqual(["cold"]);
     // A failed report is not sent a second time.
     expect(count.starts).toBe(1);
+  });
+});
+
+/**
+ * The frame of Play on the daily view (owner ruling of 2026-12-07):
+ * a view with a message has the switch in the head of the side and the
+ * message in the drawing area.
+ */
+describe("the frame of the daily challenge", () => {
+  const modes = () => screen.queryByRole("navigation", { name: "Play modes" });
+
+  it("has the switch while the day is on its way", async () => {
+    const base = makeMockApi({ today: HARNESS_TODAY });
+    const api: Api = { ...base, getDay: () => new Promise(() => {}) };
+    renderAt("/today", api);
+    expect(await screen.findByText("Loading today…")).toBeDefined();
+    await waitFor(() => expect(modes()).not.toBeNull());
+    expect(screen.getByTestId("stage-plate")).toBeDefined();
+  });
+
+  it("puts the message of a closed day in the drawing area, with its code", async () => {
+    const base = makeMockApi({ today: HARNESS_TODAY });
+    const api: Api = {
+      ...base,
+      getDay: async () => ({
+        ...(await base.getDay()),
+        status: "closed" as const,
+        submitted: false,
+      }),
+    };
+    renderAt("/today", api);
+    const heading = await screen.findByRole("heading", {
+      name: "Today has closed",
+    });
+    expect(screen.getByTestId("stage-plate").contains(heading)).toBe(true);
+    const head = modes()?.closest(".play-day");
+    expect(head?.querySelector(".day-code")).not.toBeNull();
+    expect(head?.querySelector(".day-code.is-empty")).toBeNull();
+  });
+
+  it("puts the message of no open day in the drawing area", async () => {
+    const base = makeMockApi({ today: HARNESS_TODAY });
+    const api: Api = {
+      ...base,
+      getDay: () => Promise.reject(new ApiError(404, undefined, "no day open")),
+    };
+    renderAt("/today", api);
+    const heading = await screen.findByRole("heading", {
+      name: "No day is open right now",
+    });
+    expect(screen.getByTestId("stage-plate").contains(heading)).toBe(true);
+    expect(modes()).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Play an instant trial" }),
+    ).toBeDefined();
   });
 });
