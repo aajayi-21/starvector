@@ -23,6 +23,13 @@ The correction rule of spec CC1 selects what a table holds. With
 standard deviation of the standardized score: the commonness score and
 the commonness spread. With "image-mean-v1" a channel has one table,
 the mean of the standardized score. The rule is part of the key.
+
+The field outline_background of spec CC2 selects the background of the
+outline table. With "dataset" the task builds the tables two times:
+from the full background set, and from the dataset half alone. The
+outline table comes from the second build, and each other table from
+the first. The table build itself does not change (spec CC2 section
+4.1).
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -39,7 +46,8 @@ from core.types import (ROUTING_TABLE, ChannelName, CommonnessTable,
                         CorrectionRule, ElementConfig, IntakeGates,
                         OutlineConfig, PlacementConfig, PoolIndex, PoolScores,
                         RenderParams)
-from pipeline.config import ScoringConfig, config_to_json_value
+from pipeline.config import (OutlineBackground, ScoringConfig,
+                             config_to_json_value)
 from pipeline.score import Encoders, channel_scores, encode_submissions
 from pool.artifacts import ManifestError, write_json_pretty
 from pool.preparation.manifest import save_npy_atomic
@@ -49,6 +57,14 @@ from pool.preparation.manifest import save_npy_atomic
 _SUBMISSION_BATCH = 64
 
 _META_FILE = "meta.json"
+
+# The key prefix of each synthetic background submission. The generator
+# of source B writes it (validation/generator.py), and a pair key of
+# the dataset half does not hold it, thus it selects the dataset half
+# for the outline background of spec CC2.
+SYNTHETIC_KEY_PREFIX = "synthetic://"
+# The channel that the outline background of spec CC2 selects.
+_OUTLINE = "outline"
 
 
 class CommonnessResult(NamedTuple):
@@ -132,6 +148,10 @@ def commonness_config_hash(config: ScoringConfig, render: RenderParams,
         # and a different rule gets different tables (I4).
         **({"correction_rule": config.commonness.correction_rule}
            if config.commonness.correction_rule != "twice-raw-v1" else {}),
+        # The outline background of spec CC2 enters with the same
+        # procedure: each table key of before CC2 stays byte-stable.
+        **({"outline_background": config.commonness.outline_background}
+           if config.commonness.outline_background != "full" else {}),
     }
     return sha256_hex(canonical_json(document))
 
@@ -240,6 +260,23 @@ def build_commonness_tables(
     return BuiltTables(tables=tables, contributors=contributors)
 
 
+def _with_dataset_outline(full: BuiltTables,
+                          dataset: BuiltTables) -> BuiltTables:
+    """The tables of full, with the outline table of dataset (spec CC2).
+
+    A dataset half that activates no outline channel stops here: the
+    config asks for an outline table from that half.
+    """
+    if _OUTLINE not in dataset.tables:
+        raise ValueError(
+            "the dataset half of the background activates no outline "
+            'channel, and commonness.outline_background is "dataset"')
+    return BuiltTables(
+        tables={**full.tables, _OUTLINE: dataset.tables[_OUTLINE]},
+        contributors={**full.contributors,
+                      _OUTLINE: dataset.contributors[_OUTLINE]})
+
+
 def _provider_counter(encoders: Encoders, name: str) -> int:
     """The summed U1 counter across the Layer 2 slots."""
     return sum(int(getattr(slot, name, 0)) for slot in encoders)
@@ -283,12 +320,20 @@ def _read_tables(directory: Path, channels: Sequence[ChannelName],
     return tables
 
 
+def dataset_half(background: Sequence[tuple[str, JsonValue]],
+                 ) -> list[tuple[str, JsonValue]]:
+    """The rows of the background with no synthetic key (spec CC2)."""
+    return [row for row in background
+            if not row[0].startswith(SYNTHETIC_KEY_PREFIX)]
+
+
 def ensure_commonness_tables(
     *, data_root: Path, index: PoolIndex, commonness_hash: str,
     background: Callable[[], Sequence[tuple[str, JsonValue]]],
     gates: IntakeGates, render: RenderParams, outline: OutlineConfig,
     element: ElementConfig, placement: PlacementConfig,
     encoders: Encoders, rule: CorrectionRule,
+    outline_background: OutlineBackground,
     submission_mode: str, clock: Callable[[], str],
     required_channels: Sequence[ChannelName] = (),
 ) -> CommonnessResult:
@@ -303,6 +348,10 @@ def ensure_commonness_tables(
 
     rule is the correction rule of the config (spec CC1). It is part of
     commonness_hash, and the read-back checks the rule of the meta file.
+    outline_background is the field of spec CC2, with the same checks.
+    It has no default: a caller that does not give it stops, and a
+    table of the full background cannot go to the key of a dataset
+    table.
 
     required_channels names the channels the caller's trials activate:
     a required channel with no table stops the run here, and not after
@@ -351,6 +400,11 @@ def ensure_commonness_tables(
             raise ManifestError(
                 f"{meta_path}: the correction rule does not agree with the "
                 "requested table — a truncated-key collision")
+        if meta_read.get("outline_background", "full") \
+                != outline_background:
+            raise ManifestError(
+                f"{meta_path}: the outline background does not agree with "
+                "the requested table — a truncated-key collision")
         tables = _read_tables(directory, stored, count, rule)
         checked_required(tables)
         return CommonnessResult(
@@ -365,6 +419,12 @@ def ensure_commonness_tables(
     built = build_commonness_tables(
         index, records, gates=gates, render=render, outline=outline,
         element=element, placement=placement, encoders=encoders, rule=rule)
+    if outline_background == "dataset":
+        built = _with_dataset_outline(
+            built, build_commonness_tables(
+                index, dataset_half(records), gates=gates, render=render,
+                outline=outline, element=element, placement=placement,
+                encoders=encoders, rule=rule))
     tables = built.tables
     if not tables:
         raise ValueError(
@@ -394,6 +454,8 @@ def ensure_commonness_tables(
         # The meta file of a table of the default rule names no rule, as
         # each table of before CC1 does.
         **({"correction_rule": rule} if rule != "twice-raw-v1" else {}),
+        **({"outline_background": outline_background}
+           if outline_background != "full" else {}),
         "submission_mode": submission_mode,
         "background_count": len(records),
         "pool_image_count": count,

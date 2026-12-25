@@ -22,7 +22,7 @@ from svc_fixture import FIXED_CLOCK, build_service_fixture, mixed_wire_record
 
 from pipeline.config import load_scoring_config
 from providers.cache_only import ProviderCacheMiss
-from service import image_bias, instant_store, store
+from service import active_rows, image_bias, instant_store, store
 from service import image_bias_stat as stat
 from service.config import ServiceConfig
 from service.day import close_day, open_day, reveal_day
@@ -53,33 +53,45 @@ def world(frozen, tmp_path, monkeypatch) -> SimpleNamespace:
             store_root=lineage["store_root"], port=8399))
 
 
-def _expected_sends(root: Path, scoring_hash: str) -> dict[str, int]:
+def _expected_sends(root: Path, data: Path, scoring_hash: str,
+                    candidate: bool = False) -> dict[str, int]:
     """The sends that the command reads for one scoring hash, counted
-    from the store with the rules of spec IB1 section 4."""
+    from the store with the rules of spec IB1 section 4 and spec CC2
+    section 3: a day reads when each of its sends has a row of the
+    configuration, pinned or adjacent, and an instant send when it has
+    such a row. A candidate reads each send."""
     daily = 0
     for day in store.list_days(root):
         record = store.read_day_record(root, day)
-        if record.status != "revealed" \
-                or record.scoring_config_hash != scoring_hash:
+        if record.status != "revealed":
             continue
         held = set(store.list_quarantined(root, day))
-        daily += sum(1 for player in store.list_submissions(root, day)
-                     if player not in held)
+        players = [player for player in store.list_submissions(root, day)
+                   if player not in held]
+        if candidate or all(
+                active_rows.daily_row_path(root, record, player,
+                                           scoring_hash).is_file()
+                for player in players):
+            daily += len(players)
     instant = 0
     for date in instant_store.list_dates(root):
         for trial_id in instant_store.list_trials(root, date):
             send = instant_store.read_send_or_none(root, date, trial_id)
             result = instant_store.read_result_or_none(root, date, trial_id)
-            if send is not None and result is not None \
-                    and send.scoring_config_hash == scoring_hash:
+            if send is None or result is None:
+                continue
+            if candidate or send.scoring_config_hash == scoring_hash \
+                    or active_rows.instant_row_path(
+                        data, scoring_hash, date, trial_id).is_file():
                 instant += 1
     return {"daily": daily, "instant": instant, "all": daily + instant}
 
 
-def _run(world: SimpleNamespace, path: str) -> image_bias.ImageBiasResult:
+def _run(world: SimpleNamespace, path: str,
+         candidate: bool = False) -> image_bias.ImageBiasResult:
     return image_bias.build_image_bias(
         world.config, config_path=path, providers=world.providers,
-        clock=lambda: FIXED_CLOCK)
+        candidate=candidate, clock=lambda: FIXED_CLOCK)
 
 
 def test_the_command_changes_no_stored_file(world) -> None:
@@ -88,7 +100,8 @@ def test_the_command_changes_no_stored_file(world) -> None:
     before = manifest_of(world.copy)
     read = 0
     for path, values in sorted(world.lineage["configs"].items()):
-        expected = _expected_sends(world.root, values["scoring_config_hash"])
+        expected = _expected_sends(world.root, world.data,
+                                   values["scoring_config_hash"])
         result = _run(world, path)
         assert result.sends == expected
         # The self-check compared each send that was read: a moved hash
@@ -126,10 +139,14 @@ def test_an_open_day_and_an_unsettled_trial_are_not_read(world) -> None:
     assert "open" in statuses
     assert meta["not_read"]["days_of_a_different_status"] \
         == sum(1 for status in statuses if status != "revealed")
-    # The day of the other lineage config is counted and not read.
-    assert sum(meta["not_read"]["days_of_a_different_lineage"].values()) == 1
+    # The day of the other lineage config reads with its adjacent rows
+    # (spec CC2 section 3.1), thus each revealed day is read.
+    assert meta["not_read"]["days_of_a_different_preparation"] == {}
+    assert meta["not_read"]["days_with_a_missing_row"] == 0
     assert meta["days_read"] == sum(
-        1 for status in statuses if status == "revealed") - 1
+        1 for status in statuses if status == "revealed")
+    assert meta["rows_read"]["adjacent"] > 0
+    assert meta["candidate"] is False
     if holds_instant(world.frozen):
         assert meta["not_read"]["instant_sends_with_no_result"] == 1
         assert meta["sends"]["instant"]["sends"] > 0
@@ -230,6 +247,90 @@ def test_a_row_that_does_not_come_again_stops_the_command(
                        match="does not give the stored row again"):
         _run(world, path)
     assert manifest_of(world.copy) == before
+
+
+def test_a_day_with_a_missing_row_is_counted_and_not_read(world) -> None:
+    """Spec CC2 section 3.1: the days of the channels config have no
+    row of the plain config. Each such day is counted and not read, and
+    the day of the plain config reads with its pinned rows."""
+    path = "scoring-config.json"
+    scoring_hash = world.lineage["configs"][path]["scoring_config_hash"]
+    result = _run(world, path)
+    meta = json.loads((result.directory / "meta.json").read_text())
+    pinned_days = []
+    other_days = []
+    for day in store.list_days(world.root):
+        record = store.read_day_record(world.root, day)
+        if record.status != "revealed":
+            continue
+        (pinned_days if record.scoring_config_hash == scoring_hash
+         else other_days).append(day)
+    assert pinned_days and other_days
+    assert meta["days_read"] == len(pinned_days)
+    assert meta["not_read"]["days_with_a_missing_row"] == len(other_days)
+    # A send with a quarantine record has no row, and it is counted as
+    # such a send.
+    assert meta["not_read"]["daily_sends_with_no_row"] == sum(
+        len(set(store.list_submissions(world.root, day))
+            - set(store.list_quarantined(world.root, day)))
+        for day in other_days)
+    assert meta["rows_read"]["adjacent"] == 0
+    assert result.sends_with_no_row >= len(other_days)
+    assert result.config_path == path
+
+
+def test_the_command_line_names_the_rescore_for_a_missing_row(
+        world, capsys, monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(image_bias, "cache_only_providers",
+                        lambda config, data_root: world.providers)
+    moved = dataclasses.replace(world.config,
+                                scoring_config="scoring-config.json")
+    code = image_bias.main(
+        ["--service-config", str(config_file(tmp_path, moved))])
+    printed = capsys.readouterr()
+    assert code == 0, printed.err
+    assert "image-bias rows pinned=" in printed.out
+    assert "have no row of the wired configuration. Write the rows " \
+           "with: sv day rescore --config scoring-config.json" in printed.out
+
+
+def test_the_candidate_flag_reads_each_send_with_no_row(world) -> None:
+    """Spec CC2 section 3.2: each settled send of the wired preparation
+    gets a score with the config, with no row and no self-check, and the
+    table goes in a directory of its own."""
+    path = "scoring-config.json"
+    scoring_hash = world.lineage["configs"][path]["scoring_config_hash"]
+    before = manifest_of(world.copy)
+    result = _run(world, path, candidate=True)
+    meta = json.loads((result.directory / "meta.json").read_text())
+    assert result.sends == _expected_sends(world.root, world.data,
+                                           scoring_hash, candidate=True)
+    assert result.compared == 0 and result.candidate is True
+    assert meta["candidate"] is True
+    assert meta["rows_read"] == {"pinned": 0, "adjacent": 0}
+    assert meta["self_check"] == {"compared": 0, "equal": 0}
+    assert meta["not_read"]["days_with_a_missing_row"] == 0
+    after = manifest_of(world.copy)
+    assert {name: digest for name, digest in after.items()
+            if not name.startswith(ARTIFACT_PREFIX)} == before
+    checked = _run(world, path)
+    assert checked.directory != result.directory
+
+
+def test_a_candidate_with_each_row_gives_the_table_of_the_rows(
+        world) -> None:
+    """With a row for each send, a candidate run reads the same sends,
+    and the target counts of the scores equal the stored counts: the two
+    tables have the same bytes."""
+    path = "scoring-config-channels.json"
+    checked = _run(world, path)
+    candidate = _run(world, path, candidate=True)
+    if checked.sends != candidate.sends:
+        pytest.skip("this world has a send with no row of the config")
+    for name in ("images.jsonl", "sums.all.npy", "sums.daily.npy",
+                 "sums.instant.npy"):
+        assert (checked.directory / name).read_bytes() \
+            == (candidate.directory / name).read_bytes()
 
 
 def test_no_send_of_the_lineage_stops_the_command(world) -> None:

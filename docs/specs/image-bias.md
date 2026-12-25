@@ -176,6 +176,12 @@ the table must not read one image as a result.
 
 ## 4. What the command reads
 
+Note, 2026-12-09 (spec CC2 §3, rulings R1 and R2): a day or a send of
+the wired preparation and a different scoring hash reads with its row of
+the wired configuration, and the flag `--candidate` reads each send with
+no row. Spec CC2 §3 and §12 give the rules and the names of the counts.
+The items below give the rules of before that change.
+
 - **One scoring configuration for each run.** The command wires one
   scoring config: the config of the server configuration, or the config
   that `--config` names.

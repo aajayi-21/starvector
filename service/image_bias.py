@@ -14,6 +14,13 @@ complete (rule I1), and the command reads revealed days and settled
 instant trials alone (rule I7). The table holds each image identifier
 of the pool, thus it stays in the data directory and no line that
 the command prints holds one (spec R1 section 7).
+
+Spec CC2 section 3 adds two procedures. A send of an earlier scoring
+configuration reads with its adjacent row of the wired configuration,
+thus the table stays available after a switch. With the candidate flag
+the command scores each send of the wired preparation with a
+configuration that has no row in the store, reads no row, and makes no
+self-check.
 """
 
 import argparse
@@ -38,8 +45,8 @@ from pool.artifacts import write_json_pretty, write_jsonl
 from pool.preparation.manifest import save_npy_atomic
 from providers.cache_only import (PLACEHOLDER_KEY, CacheOnlyTransport,
                                   ProviderCacheMiss)
+from service import active_rows, instant_store, scoring, store
 from service import image_bias_stat as stat
-from service import instant_store, scoring, store
 from service.config import (ServiceConfig, ServiceConfigError,
                             load_service_config)
 from validation import harness
@@ -69,6 +76,12 @@ SETS = (DAILY, INSTANT, ALL)
 FUSED = "fused"
 RAW_SUFFIX = "_raw"
 
+# The row that gives the stored counts of a send (spec CC2 section 3).
+PINNED = "pinned"
+ADJACENT = "adjacent"
+# A send that the candidate flag reads has no row.
+CANDIDATE = "candidate"
+
 # The provider keys that the command removes from its own environment
 # before it wires a provider (spec section 5).
 PROVIDER_KEY_NAMES = ("OPENROUTER_API_KEY", "VOYAGE_API_KEY")
@@ -82,7 +95,10 @@ class StoredSend(NamedTuple):
     """One settled send, with the stored counts of its trial row.
 
     owner is the owner type, a colon, and the owner name: one key for
-    the daily sends and the instant sends of one account.
+    the daily sends and the instant sends of one account. row names the
+    row that gives counts: PINNED, ADJACENT, or CANDIDATE. counts holds
+    the beaten, tied, and decoy counts of that row, and it is None for
+    CANDIDATE.
     """
 
     mode: str
@@ -91,9 +107,8 @@ class StoredSend(NamedTuple):
     owner: str
     target_id: str
     record: JsonValue
-    beaten: int
-    tied: int
-    decoy_count: int
+    row: str
+    counts: tuple[int, int, int] | None
 
 
 class Collected(NamedTuple):
@@ -117,6 +132,10 @@ class ImageBiasResult(NamedTuple):
     not_read: dict[str, JsonValue]
     compared: int
     cache_hits: int
+    config_path: str
+    candidate: bool
+    rows: dict[str, int]
+    sends_with_no_row: int
 
 
 def surface_names(weights: Mapping[str, float]) -> tuple[str, ...]:
@@ -130,8 +149,13 @@ def surface_names(weights: Mapping[str, float]) -> tuple[str, ...]:
 
 
 def job_hash(scoring_hash: str, commonness_hash: str,
-             surfaces: Sequence[str]) -> str:
-    """The hash of what the command calculates (rule I4)."""
+             surfaces: Sequence[str], candidate: bool = False) -> str:
+    """The hash of what the command calculates (rule I4).
+
+    The candidate key enters alone when it is set: each artifact
+    directory of before spec CC2 keeps its key, and a candidate table
+    does not go in the directory of a table with a self-check.
+    """
     return sha256_hex(canonical_json({
         "job": JOB,
         "job_version": JOB_VERSION,
@@ -141,6 +165,7 @@ def job_hash(scoring_hash: str, commonness_hash: str,
         "leave_out": LEAVE_OUT,
         "day_statuses": list(DAY_STATUSES),
         "surfaces": list(surfaces),
+        **({"candidate": True} if candidate else {}),
     }))
 
 
@@ -271,23 +296,53 @@ def _counts_of(row: object, where: str) -> tuple[int, int, int]:
     return values[0], values[1], values[2]
 
 
-def _lineage(preparation_version_id: str, scoring_hash: str) -> str:
-    return f"{preparation_version_id[:8]}/{scoring_hash[:8]}"
-
-
 def _add(counts: dict[str, int], key: str) -> None:
     counts[key] = counts.get(key, 0) + 1
 
 
+def _daily_row(root: Path, record: store.DayRecord, player: str,
+               wired: scoring.WiredScoring, candidate: bool,
+               ) -> tuple[str, tuple[int, int, int] | None] | None:
+    """The row of one daily send, or None for a missing adjacent row.
+
+    The pinned row of a day of the wired scoring hash is always there,
+    thus a missing pinned row raises. The adjacent row of a day of a
+    different scoring hash is there after a rescore with the wired
+    configuration (spec CC2 section 3.1).
+    """
+    if candidate:
+        return CANDIDATE, None
+    path = active_rows.daily_row_path(root, record, player,
+                                      wired.scoring_hash)
+    row = store.read_json_or_none(path)
+    pinned = record.scoring_config_hash == wired.scoring_hash
+    if row is None:
+        if pinned:
+            raise store.StoreError(
+                f"{path}: a revealed day has no stored trial row")
+        return None
+    return (PINNED if pinned else ADJACENT), _counts_of(row, str(path))
+
+
 def _daily_sends(root: Path, wired: scoring.WiredScoring,
                  from_date: str | None, to_date: str | None,
+                 candidate: bool,
                  ) -> tuple[list[StoredSend], list[str], dict[str, JsonValue]]:
-    """The sends of the revealed days of the wired lineage."""
+    """The sends of the revealed days of the wired preparation.
+
+    A day of the wired scoring hash reads with its pinned rows, and a
+    day of a different scoring hash with the adjacent rows of the wired
+    configuration. A day with a send that has no such row is counted
+    and not read: the command reads a day in full or not at all. With
+    candidate, each day reads with no row.
+    """
     sends: list[StoredSend] = []
     day_targets: list[str] = []
     other_status = 0
     quarantined = 0
-    other_lineage: dict[str, int] = {}
+    days_with_a_missing_row = 0
+    sends_with_no_row = 0
+    other_preparation: dict[str, int] = {}
     for day in store.list_days(root):
         if not _in_dates(day, from_date, to_date):
             continue
@@ -295,15 +350,14 @@ def _daily_sends(root: Path, wired: scoring.WiredScoring,
         if record.status not in DAY_STATUSES:
             other_status += 1
             continue
-        if (record.preparation_version_id != wired.preparation_version_id
-                or record.scoring_config_hash != wired.scoring_hash):
-            _add(other_lineage, _lineage(record.preparation_version_id,
-                                         record.scoring_config_hash))
+        if record.preparation_version_id != wired.preparation_version_id:
+            _add(other_preparation, record.preparation_version_id[:8])
             continue
         if record.target_id is None:
             raise store.StoreError(f"day {day} is revealed with no target")
-        day_targets.append(record.target_id)
         held = set(store.list_quarantined(root, day))
+        day_sends: list[StoredSend] = []
+        missing = 0
         for player in store.list_submissions(root, day):
             if player in held:
                 # A send with a quarantine record has no trial row.
@@ -314,31 +368,47 @@ def _daily_sends(root: Path, wired: scoring.WiredScoring,
             if stored is None or "record" not in stored:
                 raise store.StoreError(
                     f"day {day}: the submission of {player} does not parse")
-            row_path = store.trial_row_path(root, day, player)
-            row = store.read_json_or_none(row_path)
-            if row is None:
-                raise store.StoreError(
-                    f"{row_path}: a revealed day has no stored trial row")
-            beaten, tied, decoy_count = _counts_of(row, str(row_path))
-            sends.append(StoredSend(
+            found = _daily_row(root, record, player, wired, candidate)
+            if found is None:
+                missing += 1
+                continue
+            row, counts = found
+            day_sends.append(StoredSend(
                 mode=DAILY, date=day, trial_id=str(stored["trial_id"]),
                 owner=f"account:{player}", target_id=record.target_id,
-                record=stored["record"], beaten=beaten, tied=tied,
-                decoy_count=decoy_count))
+                record=stored["record"], row=row, counts=counts))
+        if missing:
+            days_with_a_missing_row += 1
+            sends_with_no_row += missing
+            continue
+        day_targets.append(record.target_id)
+        sends.extend(day_sends)
     return sends, day_targets, {
         "days_of_a_different_status": other_status,
-        "days_of_a_different_lineage": dict(sorted(other_lineage.items())),
+        "days_of_a_different_preparation":
+            dict(sorted(other_preparation.items())),
+        "days_with_a_missing_row": days_with_a_missing_row,
+        "daily_sends_with_no_row": sends_with_no_row,
         "daily_sends_with_a_quarantine_record": quarantined,
     }
 
 
-def _instant_sends(root: Path, wired: scoring.WiredScoring,
+def _instant_sends(root: Path, data_root: Path,
+                   wired: scoring.WiredScoring,
                    from_date: str | None, to_date: str | None,
+                   candidate: bool,
                    ) -> tuple[list[StoredSend], dict[str, JsonValue]]:
-    """The settled instant sends of the wired lineage."""
+    """The settled instant sends of the wired preparation.
+
+    A send of the wired scoring hash reads with its pinned row, and a
+    send of a different scoring hash with its adjacent row below the
+    data root. A send with no such row is counted and not read. With
+    candidate, each send reads with no row.
+    """
     sends: list[StoredSend] = []
     no_result = 0
-    other_lineage: dict[str, int] = {}
+    no_row = 0
+    other_preparation: dict[str, int] = {}
     for date in instant_store.list_dates(root):
         if not _in_dates(date, from_date, to_date):
             continue
@@ -351,38 +421,51 @@ def _instant_sends(root: Path, wired: scoring.WiredScoring,
             if result is None:
                 no_result += 1
                 continue
-            if (send.preparation_version_id != wired.preparation_version_id
-                    or send.scoring_config_hash != wired.scoring_hash):
-                _add(other_lineage, _lineage(send.preparation_version_id,
-                                             send.scoring_config_hash))
+            if send.preparation_version_id != wired.preparation_version_id:
+                _add(other_preparation, send.preparation_version_id[:8])
                 continue
-            beaten, tied, decoy_count = _counts_of(
-                result.row, f"instant trial {trial_id} of {date}")
+            if candidate:
+                row, counts = CANDIDATE, None
+            elif send.scoring_config_hash == wired.scoring_hash:
+                row, counts = PINNED, _counts_of(
+                    result.row, f"instant trial {trial_id} of {date}")
+            else:
+                path = active_rows.instant_row_path(
+                    data_root, wired.scoring_hash, date, trial_id)
+                adjacent = store.read_json_or_none(path)
+                if adjacent is None:
+                    no_row += 1
+                    continue
+                row, counts = ADJACENT, _counts_of(adjacent, str(path))
             sends.append(StoredSend(
                 mode=INSTANT, date=date, trial_id=trial_id,
                 owner=f"{send.owner_kind}:{send.owner}",
                 target_id=result.target_id, record=send.record,
-                beaten=beaten, tied=tied, decoy_count=decoy_count))
+                row=row, counts=counts))
     return sends, {
         "instant_sends_with_no_result": no_result,
-        "instant_sends_of_a_different_lineage":
-            dict(sorted(other_lineage.items())),
+        "instant_sends_of_a_different_preparation":
+            dict(sorted(other_preparation.items())),
+        "instant_sends_with_no_row": no_row,
     }
 
 
-def collect_sends(root: Path, wired: scoring.WiredScoring,
+def collect_sends(root: Path, data_root: Path, wired: scoring.WiredScoring,
                   from_date: str | None = None,
-                  to_date: str | None = None) -> Collected:
-    """Each settled send of the wired lineage, and the counts of the others.
+                  to_date: str | None = None,
+                  candidate: bool = False) -> Collected:
+    """Each settled send of the wired preparation, and the counts of the others.
 
-    Reads the store and writes nothing. A day or a send of a different
-    preparation or scoring hash is counted and not read: one artifact
-    holds one lineage.
+    Reads the store and the adjacent rows below the data root, and
+    writes nothing. A day or a send of a different preparation is
+    counted and not read: one artifact holds one preparation. A day or
+    a send with no row of the wired configuration is counted and not
+    read (spec CC2 section 3.1).
     """
     daily, day_targets, daily_not_read = _daily_sends(
-        root, wired, from_date, to_date)
+        root, wired, from_date, to_date, candidate)
     instant, instant_not_read = _instant_sends(
-        root, wired, from_date, to_date)
+        root, data_root, wired, from_date, to_date, candidate)
     return Collected(sends=(*daily, *instant),
                      day_targets=tuple(day_targets),
                      not_read={**daily_not_read, **instant_not_read})
@@ -426,18 +509,22 @@ class _Accumulated(NamedTuple):
     misses: tuple[StoredSend, ...]
 
 
-def _check_counts(send: StoredSend, fused: np.ndarray,
-                  decoys: np.ndarray, position: int) -> None:
+def _target_counts(fused: np.ndarray, decoys: np.ndarray,
+                   position: int) -> tuple[int, int, int]:
+    """The beaten, tied, and decoy counts of the target on the fused score."""
+    beaten, tied = stat.candidate_counts(fused, decoys)     # each (N,)
+    return (int(beaten[position]), int(tied[position]),
+            int(decoys[position].sum()))
+
+
+def _check_counts(send: StoredSend, found: tuple[int, int, int]) -> None:
     """The self-check of spec section 4: the stored counts come again."""
-    beaten, tied = stat.candidate_counts(fused, decoys)
-    found = (int(beaten[position]), int(tied[position]),
-             int(decoys[position].sum()))
-    if found != (send.beaten, send.tied, send.decoy_count):
+    if found != send.counts:
         raise ImageBiasRefusal(
             f"the {send.mode} send {send.trial_id} of {send.date} scores to "
-            f"beaten, tied, decoys = {found}, and its stored trial row has "
-            f"{(send.beaten, send.tied, send.decoy_count)} - the wired "
-            "configuration does not give the stored row again")
+            f"beaten, tied, decoys = {found}, and its {send.row} trial row "
+            f"has {send.counts} - the wired configuration does not give "
+            "the stored row again")
 
 
 def _accumulate(sends: Sequence[StoredSend], wired: scoring.WiredScoring,
@@ -474,16 +561,20 @@ def _accumulate(sends: Sequence[StoredSend], wired: scoring.WiredScoring,
                 misses.append(send)
                 continue
             position = positions[send.target_id]
-            _check_counts(send, scores[FUSED], decoys, position)
-            compared += 1
+            found = _target_counts(scores[FUSED], decoys, position)
+            # A candidate send has no row to check (spec CC2 section
+            # 3.2). With a row, the check makes found equal to its
+            # counts, thus the target columns read found for each send.
+            if send.counts is not None:
+                _check_counts(send, found)
+                compared += 1
             counted = stat.counted_cells(index.group_ids, position)
             for number, name in enumerate(surfaces):
                 if name in scores:
                     parts[send.mode][number] += stat.send_part(
                         scores[name], decoys, counted, TOP_COUNT)
             read[send.mode] = True
-            corrected = corrected_score(send.beaten, send.tied,
-                                        send.decoy_count)
+            corrected = corrected_score(*found)
             for name in (send.mode, ALL):
                 target_sends[name][position] += 1
                 target_totals[name][position] += corrected
@@ -606,19 +697,30 @@ def _provider_count(wired: scoring.WiredScoring, name: str) -> int:
     return sum(int(getattr(encoder, name, 0)) for encoder in wired.encoders)
 
 
+def _row_counts(sends: Sequence[StoredSend]) -> dict[str, int]:
+    """The count of sends that each row type gave (spec CC2 section 3.1)."""
+    return {name: sum(1 for send in sends if send.row == name)
+            for name in (PINNED, ADJACENT)}
+
+
 def build_image_bias(service_config: ServiceConfig, *,
                      config_path: str | None = None,
                      from_date: str | None = None,
                      to_date: str | None = None,
+                     candidate: bool = False,
                      providers: Mapping[str, object] | None = None,
                      clock: Callable[[], str] = harness.default_clock,
                      ) -> ImageBiasResult:
-    """Read the settled sends of one lineage and write the artifact.
+    """Read the settled sends of one preparation and write the artifact.
 
     config_path names the scoring config, the config of the server
-    configuration when None. providers holds injected encoder slots
-    (tests). With None the two slots are wired to send nothing, and a
-    vector that is not in the provider cache stops the command.
+    configuration when None. With candidate set, the command gives each
+    settled send of the wired preparation a score with that config,
+    reads no row, and makes no self-check (spec CC2 section 3.2).
+    providers holds
+    injected encoder slots (tests). With None the two slots are wired
+    to send nothing, and a vector that is not in the provider cache
+    stops the command.
 
     Raises ImageBiasRefusal when no send of the lineage is there, when
     a send does not score to its stored counts, or when one or more
@@ -635,10 +737,11 @@ def build_image_bias(service_config: ServiceConfig, *,
     posts_before = _provider_count(wired, "post_count")
     hits_before = _provider_count(wired, "cache_hit_count")
 
-    collected = collect_sends(root, wired, from_date, to_date)
+    collected = collect_sends(root, data_root, wired, from_date, to_date,
+                              candidate)
     if not collected.sends:
         raise ImageBiasRefusal(
-            "no settled send of the wired scoring configuration "
+            "no settled send with a row of the wired scoring configuration "
             f"{wired.scoring_hash[:8]} is in the store - not read: "
             f"{canonical_json(collected.not_read)}")
     surfaces = surface_names(wired.context.weights)
@@ -664,7 +767,8 @@ def build_image_bias(service_config: ServiceConfig, *,
                                         decoy_counts, TOP_COUNT)
                for number, surface in enumerate(surfaces)}
         for name in SETS}
-    job = job_hash(wired.scoring_hash, wired.commonness_hash, surfaces)
+    job = job_hash(wired.scoring_hash, wired.commonness_hash, surfaces,
+                   candidate)
     digest = sends_digest(collected.sends)
     directory = artifact_dir(data_root, index.index_id, job, digest)
     for name in SETS:
@@ -675,6 +779,9 @@ def build_image_bias(service_config: ServiceConfig, *,
         accumulated))
     cache_hits = _provider_count(wired, "cache_hit_count") - hits_before
     mode_counts = _mode_counts(collected.sends, accumulated.owners)
+    rows = _row_counts(collected.sends)
+    no_row = int(collected.not_read["daily_sends_with_no_row"]) \
+        + int(collected.not_read["instant_sends_with_no_row"])
     # meta.json is the last file: a directory with no meta.json is not
     # complete.
     write_json_pretty(directory / "meta.json", {
@@ -715,6 +822,8 @@ def build_image_bias(service_config: ServiceConfig, *,
         "sends": mode_counts,
         "days_read": len(collected.day_targets),
         "not_read": collected.not_read,
+        "candidate": candidate,
+        "rows_read": rows,
         "self_check": {"compared": accumulated.compared,
                        "equal": accumulated.compared},
         "provider_posts": posts,
@@ -726,7 +835,9 @@ def build_image_bias(service_config: ServiceConfig, *,
         directory=directory,
         sends={name: int(mode_counts[name]["sends"]) for name in SETS},
         owners=dict(accumulated.owners), not_read=collected.not_read,
-        compared=accumulated.compared, cache_hits=cache_hits)
+        compared=accumulated.compared, cache_hits=cache_hits,
+        config_path=path, candidate=candidate, rows=rows,
+        sends_with_no_row=no_row)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -741,6 +852,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="scoring config override")
     parser.add_argument("--from", dest="from_date", default=None)
     parser.add_argument("--to", dest="to_date", default=None)
+    parser.add_argument(
+        "--candidate", action="store_true",
+        help="score each send with a config that has no row in the store: "
+             "no row is read and no self-check is made (spec CC2)")
     arguments = parser.parse_args(argv)
 
     # The command sends nothing: it reads no provider key (spec IB1
@@ -751,7 +866,8 @@ def main(argv: list[str] | None = None) -> int:
         service_config = load_service_config(Path(arguments.service_config))
         result = build_image_bias(
             service_config, config_path=arguments.config,
-            from_date=arguments.from_date, to_date=arguments.to_date)
+            from_date=arguments.from_date, to_date=arguments.to_date,
+            candidate=arguments.candidate)
     except (ServiceConfigError, ConfigError, store.StoreError,
             ValueError) as error:
         print(f"refused: {error}", file=sys.stderr)
@@ -760,7 +876,18 @@ def main(argv: list[str] | None = None) -> int:
           + "  ".join(f"{name}={result.sends[name]}" for name in SETS))
     print("image-bias owners "
           + "  ".join(f"{name}={result.owners[name]}" for name in SETS))
+    if result.candidate:
+        print("image-bias candidate: no stored row is read, and no "
+              "self-check is made")
+    else:
+        print("image-bias rows "
+              + "  ".join(f"{name}={count}"
+                          for name, count in result.rows.items()))
     print(f"image-bias not read {canonical_json(result.not_read)}")
+    if result.sends_with_no_row:
+        print(f"image-bias {result.sends_with_no_row} send(s) have no row "
+              "of the wired configuration. Write the rows with: "
+              f"sv day rescore --config {result.config_path}")
     print(f"image-bias self-check compared={result.compared} "
           f"equal={result.compared}  provider_posts=0 "
           f"cache_hits={result.cache_hits}")

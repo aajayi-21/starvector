@@ -13,7 +13,7 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
+from typing import Literal, Mapping
 
 from core.canonical import JsonValue, canonical_json, sha256_hex
 from core.types import (CORRECTION_RULES, CorrectionRule, ElementConfig,
@@ -28,6 +28,13 @@ MATCHING_RULES: tuple[str, ...] = ("sinkhorn-slack-v1",)
 CHECK_RULES: tuple[str, ...] = ("axis-ramp-v1",)
 RELATION_VOCABULARY: tuple[str, ...] = ("left-of", "right-of", "above",
                                         "below")
+# The background set of the outline tables (spec CC2 section 4). "full"
+# reads the full background set, as each config of before CC2 does.
+# "dataset" reads the dataset half alone: the synthetic half holds
+# rectangle sketches at element boxes, and a player does not sketch
+# those.
+OutlineBackground = Literal["full", "dataset"]
+OUTLINE_BACKGROUNDS: tuple[OutlineBackground, ...] = ("full", "dataset")
 SKETCH_ENCODER_PROVIDERS: tuple[str, ...] = ("openrouter", "voyage", "fake")
 TEXT_ENCODER_PROVIDERS: tuple[str, ...] = ("openrouter", "voyage", "fake")
 SKETCH_PAIR_PROVIDERS: tuple[str, ...] = ("fscoco", "fake")
@@ -159,6 +166,9 @@ class CommonnessSection:
     it reads "twice-raw-v1", and the rule enters the JSON document and
     the hashes alone when it is a different rule. Thus each config of
     before CC1 keeps its hash, its artifacts, and its stored rows (I4).
+    outline_background is the background set of the outline tables
+    (spec CC2 section 4), and it enters the document and the hashes
+    alone when it is "dataset", with the same procedure.
     """
 
     dataset: DatasetSection
@@ -167,6 +177,7 @@ class CommonnessSection:
     split_fractions: SplitFractionsSection
     synthetic: SyntheticSection | None
     correction_rule: CorrectionRule = "twice-raw-v1"
+    outline_background: OutlineBackground = "full"
 
 
 @dataclass(frozen=True, slots=True)
@@ -542,12 +553,19 @@ def parse_scoring_config(raw: object, source: str = "config") -> ScoringConfig:
         split_fractions=fractions,
         synthetic=synthetic,
         correction_rule=_correction_rule(commonness_node),
+        outline_background=_outline_background(commonness_node),
     )
     commonness_node.finish()
     if synthetic is not None and synthetic.count >= commonness.background_count:
         raise ConfigError(
             "commonness.synthetic.count: must be below background_count — "
             "source A stays in the background as the check (D11)")
+    if synthetic is None and commonness.outline_background == "dataset":
+        raise ConfigError(
+            'commonness.outline_background: "dataset" needs '
+            "commonness.synthetic — with no synthetic half the dataset half "
+            "is the full background, and the field gives a new hash for the "
+            "same tables")
 
     validation_node = root.child("validation")
     validation = ValidationSection(
@@ -632,6 +650,20 @@ def _correction_rule(node: "_Node") -> CorrectionRule:
             raise ConfigError(f"commonness.correction_rule: {value!r}")
 
 
+def _outline_background(node: "_Node") -> OutlineBackground:
+    """The optional commonness.outline_background (spec CC2)."""
+    if "outline_background" not in node._raw:
+        return "full"
+    value = node.choice("outline_background", OUTLINE_BACKGROUNDS)
+    match value:
+        case "full":
+            return "full"
+        case "dataset":
+            return "dataset"
+        case _:
+            raise ConfigError(f"commonness.outline_background: {value!r}")
+
+
 def load_scoring_config(path: Path) -> ScoringConfig:
     """Read, parse, and validate the config file at path."""
     try:
@@ -712,6 +744,10 @@ def config_to_json_value(config: ScoringConfig) -> dict[str, JsonValue]:
             **({"correction_rule": config.commonness.correction_rule}
                if config.commonness.correction_rule != "twice-raw-v1"
                else {}),
+            # The outline background enters with the same procedure
+            # (spec CC2 section 4.1).
+            **({"outline_background": config.commonness.outline_background}
+               if config.commonness.outline_background != "full" else {}),
         },
         "validation": {
             "v1_pair_count": config.validation.v1_pair_count,

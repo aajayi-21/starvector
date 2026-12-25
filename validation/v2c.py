@@ -126,6 +126,7 @@ def run_v2c(config: ScoringConfig, *, data_root: Path, records_root: Path,
         outline=outline_config(config), element=element_config(config),
         placement=placement_config(config), encoders=encoders,
         rule=config.commonness.correction_rule,
+        outline_background=config.commonness.outline_background,
         submission_mode=mode, clock=clock)
 
     context = build_scoring_context(

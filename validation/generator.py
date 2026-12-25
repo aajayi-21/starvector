@@ -21,6 +21,7 @@ import numpy as np
 
 from core.canonical import JsonValue, canonical_json, sha256_hex
 from core.types import PlacementConfig, PoolIndex
+from pipeline.commonness import SYNTHETIC_KEY_PREFIX
 from validation.fitconfig import FitConfig, LevelRow, fit_config_to_json_value
 
 GENERATOR_RULE = "synthetic-v1"
@@ -273,7 +274,7 @@ def synthetic_set(index: PoolIndex, config: FitConfig,
         record = synthetic_submission(index, position, levels[chosen],
                                       table, placement, rng)
         rows.append(SyntheticSubmission(
-            key=f"synthetic://{seed}/{number:06d}",
+            key=f"{SYNTHETIC_KEY_PREFIX}{seed}/{number:06d}",
             record=record,
             image_id=index.image_ids[position],
             level=chosen,
